@@ -1,0 +1,991 @@
+---
+title: "Evolución de la inversión del agua"
+format: html
+editor: visual
+---
+
+## 1. Evolución internacional de la inversión en el sector del agua (2000-2024)
+
+```{r}
+#| results: hide
+# Cargar librerías
+
+library(readr)
+library(tidyverse)
+library(janitor)
+library(rio)
+
+
+# ==========================================
+# IMPORTACIÓN DE LA BASE DEL BANCO MUNDIAL
+# ==========================================
+
+# Establecer la ruta del archivo
+
+ruta <- "./datos/banco_mundial_limpia.csv"
+
+
+# Importar la base de datos sin saltar filas
+
+datos_originales <- read_csv(
+  ruta,
+  show_col_types = FALSE
+)
+
+
+# Ver los datos
+
+View(datos_originales)
+
+
+# Comprobar las columnas
+
+names(datos_originales)
+
+
+# Ver las primeras filas
+
+head(datos_originales)
+
+
+# ==========================================
+# PREPARACIÓN Y LIMPIEZA DE LOS DATOS
+# ==========================================
+
+# La base de datos ya se encuentra en formato largo,
+# por lo que no es necesario utilizar pivot_longer().
+
+
+# Comprobar que existen cuatro columnas
+
+stopifnot(ncol(datos_originales) == 4)
+
+
+# Si los encabezados son una observación,
+# volver a importar sin eliminar la primera fila
+
+if (!is.na(suppressWarnings(
+  as.integer(names(datos_originales)[3])
+))) {
+  datos_originales <- read_csv(
+    ruta,
+    col_names = FALSE,
+    show_col_types = FALSE
+  )
+}
+
+
+# Asignar los nombres correctos a las columnas
+
+names(datos_originales) <- c(
+  "pais",
+  "codigo_pais",
+  "anio",
+  "inversion"
+)
+
+
+# Convertir las variables al formato adecuado
+# y eliminar valores ausentes
+
+datos <- datos_originales %>%
+  mutate(
+    pais = as.character(pais),
+    codigo_pais = as.character(codigo_pais),
+    anio = as.integer(anio),
+    inversion = as.numeric(inversion)
+  ) %>%
+  filter(
+    !is.na(inversion),
+    !is.na(anio),
+    !is.na(pais),
+    !is.na(codigo_pais)
+  )
+
+
+# ==========================================
+# LIMPIEZA DE LA BASE DE DATOS
+# ==========================================
+
+# 1. Seleccionar las variables necesarias
+
+datos_limpios <- datos %>%
+  select(
+    pais,
+    codigo_pais,
+    anio,
+    inversion
+  )
+
+
+# 2. Eliminar espacios sobrantes
+
+datos_limpios <- datos_limpios %>%
+  mutate(
+    pais = str_squish(pais),
+    codigo_pais = str_squish(codigo_pais)
+  )
+
+
+# 3. Ordenar por país y año
+
+datos_limpios <- datos_limpios %>%
+  arrange(pais, anio)
+
+
+# 4. Comprobar duplicados por país y año
+
+duplicados <- datos_limpios %>%
+  count(pais, anio) %>%
+  filter(n > 1)
+
+duplicados
+
+
+# 5. Comprobar valores ausentes
+
+colSums(is.na(datos_limpios))
+
+
+# 6. Comprobar dimensiones y estructura
+
+dim(datos_limpios)
+
+str(datos_limpios)
+
+
+# 7. Comprobar años disponibles
+
+range(datos_limpios$anio)
+
+
+# 8. Comprobar países y agregados disponibles
+
+n_distinct(datos_limpios$pais)
+
+
+# 9. Comprobar las primeras observaciones
+
+head(datos_limpios)
+
+
+# 10. Visualizar la base limpia
+
+View(datos_limpios)
+
+
+# Comprobar resultado
+
+View(datos)
+
+
+# ==========================================
+# BASE DE DATOS DEFINITIVA DEL BANCO MUNDIAL
+# ==========================================
+
+# Crear la base definitiva
+
+banco_mundial_limpia <- datos_limpios %>%
+  select(
+    pais,
+    codigo_pais,
+    anio,
+    inversion
+  ) %>%
+  arrange(pais, anio)
+
+
+# Comprobar la base
+
+View(banco_mundial_limpia)
+
+
+# Comprobar nombres de las columnas
+
+names(banco_mundial_limpia)
+
+
+# Comprobar primeras observaciones
+
+head(banco_mundial_limpia)
+
+
+# Comprobar dimensiones
+
+dim(banco_mundial_limpia)
+
+
+# Comprobar estructura
+
+str(banco_mundial_limpia)
+
+
+# Comprobar valores ausentes
+
+colSums(is.na(banco_mundial_limpia))
+
+
+# Comprobar duplicados por país y año
+
+banco_mundial_limpia %>%
+  count(pais, anio) %>%
+  filter(n > 1)
+
+
+# Comprobar años disponibles
+
+range(banco_mundial_limpia$anio)
+
+
+# Comprobar número de países y agregados
+
+n_distinct(banco_mundial_limpia$pais)
+
+# ==========================================
+# BASE DE DATOS DEFINITIVA DEL BANCO MUNDIAL
+# ==========================================
+
+# Crear la base definitiva
+
+banco_mundial_limpia <- datos_limpios %>%
+  select(
+    pais,
+    codigo_pais,
+    anio,
+    inversion
+  ) %>%
+  arrange(pais, anio)
+
+
+# Comprobar la base
+
+View(banco_mundial_limpia)
+
+
+# Comprobar nombres de las columnas
+
+names(banco_mundial_limpia)
+
+
+# Comprobar primeras observaciones
+
+head(banco_mundial_limpia)
+
+
+# Comprobar dimensiones
+
+dim(banco_mundial_limpia)
+
+
+# Comprobar estructura
+
+str(banco_mundial_limpia)
+
+
+# Comprobar valores ausentes
+
+colSums(is.na(banco_mundial_limpia))
+
+
+# Comprobar duplicados por país y año
+
+banco_mundial_limpia %>%
+  count(pais, anio) %>%
+  filter(n > 1)
+
+
+# Comprobar años disponibles
+
+range(banco_mundial_limpia$anio)
+
+
+# Comprobar número de países y agregados
+
+n_distinct(banco_mundial_limpia$pais)
+
+# 10. Visualizar la base final
+View(datos_limpios)
+
+
+
+
+# Comprobar resultado
+View(datos)
+
+
+# BASE DE DATOS DEL BANCO MUNDIAL LIMPIA
+
+library(tidyverse)
+
+# Crear base limpia definitiva
+
+banco_mundial_limpia <- datos_limpios %>%
+  select(
+    pais,
+    codigo_pais,
+    anio,
+    inversion
+  ) %>%
+  arrange(pais, anio)
+
+
+# Comprobar la base
+
+View(banco_mundial_limpia)
+
+
+# Comprobar nombres de las columnas
+
+names(banco_mundial_limpia)
+
+
+# Comprobar dimensiones
+
+dim(banco_mundial_limpia)
+
+
+# Comprobar estructura
+
+str(banco_mundial_limpia)
+
+
+# Comprobar valores ausentes
+
+colSums(is.na(banco_mundial_limpia))
+
+
+# Comprobar duplicados por país y año
+
+banco_mundial_limpia %>%
+  count(pais, anio) %>%
+  filter(n > 1)
+
+
+# Comprobar años disponibles
+
+range(banco_mundial_limpia$anio)
+
+
+# Comprobar número de países y agregados
+
+n_distinct(banco_mundial_limpia$pais)
+
+
+# Comprobar primeras observaciones
+
+head(banco_mundial_limpia)
+
+
+
+
+
+
+# ==========================================
+# 2. BASE DE DATOS DEL INE
+# ==========================================
+
+# Cargar librerías
+
+library(tidyverse)
+library(readr)
+library(janitor)
+library(rio)
+
+
+# Importar la base de datos del INE
+
+ine <- rio::import(
+  "./datos/ine_agua_limpia.csv"
+)
+
+
+# Comprobar la base
+
+View(ine)
+
+names(ine)
+
+head(ine)
+
+
+# ==========================================
+# LIMPIEZA DE LA BASE DE DATOS DEL INE
+# ==========================================
+
+# Asegurar el formato correcto de las variables
+
+ine_agua_limpia <- ine %>%
+  select(
+    anio,
+    inversion
+  ) %>%
+  mutate(
+    anio = as.integer(anio),
+    inversion = as.numeric(inversion)
+  ) %>%
+  filter(
+    !is.na(anio),
+    !is.na(inversion)
+  ) %>%
+  arrange(anio)
+
+
+# Comprobar la base definitiva
+
+View(ine_agua_limpia)
+
+
+# Comprobar nombres de las columnas
+
+names(ine_agua_limpia)
+
+
+# Comprobar estructura
+
+str(ine_agua_limpia)
+
+
+# Comprobar dimensiones
+
+dim(ine_agua_limpia)
+
+
+# Comprobar valores ausentes
+
+colSums(is.na(ine_agua_limpia))
+
+
+# Comprobar años disponibles
+
+range(ine_agua_limpia$anio)
+
+
+# Comprobar duplicados por año
+
+ine_agua_limpia %>%
+  count(anio) %>%
+  filter(n > 1)
+
+
+# Comprobar primeras observaciones
+
+head(ine_agua_limpia)
+
+```
+
+En este primer gráfico podemos observar cómo ha evolucionado la inversión en proyectos de agua y saneamiento con participación privada entre 2000 y 2024, utilizando los datos del Banco Mundial.
+
+Lo que más destaca es la irregularidad de la inversión a lo largo de los años, ya que se alternan periodos de crecimiento con otros de fuertes caídas. En el año 2000 se alcanza el valor más alto de toda la serie, con aproximadamente 6.400 millones de dólares, mientras que en 2011 se registra el mínimo, con unos 1.150 millones.
+
+Entre 2007 y 2011 se observa una tendencia descendente que coincide con la crisis financiera de 2008. Las dificultades de financiación y la incertidumbre económica podrían explicar parte de esta reducción.
+
+En 2012 se produce una importante recuperación, aunque durante los años siguientes la inversión continúa fluctuando. También destaca la recuperación de 2021 y 2022 tras el inicio de la pandemia.
+
+Sin embargo, entre 2022 y 2024 la inversión disminuye aproximadamente un **75 %**, pasando de 5.300 a 1.350 millones de dólares.
+
+En general, no se aprecia una tendencia de crecimiento estable. Esto podría deberse, entre otros factores, a que los proyectos de infraestructuras hídricas requieren grandes cantidades de dinero y largos periodos de ejecución.
+
+```{r}
+#| results: hide
+#Gráfico 1: Evolución mundial de la inversión en el sector del agua
+
+# Comprobar si existe el agregado mundial
+banco_mundial_limpia %>%
+  filter(codigo_pais == "WLD")
+
+#Comprobar los países disponibles
+banco_mundial_limpia %>%
+  distinct(pais, codigo_pais) %>%
+  arrange(pais) %>%
+  print(n = Inf)
+
+#limpieza adicional del banco mundial
+
+# Identificar los nombres correspondientes a agregados
+
+agregados <- c(
+  "TEA", "EAP", "IBD", "LTE", "LCN",
+  "LAC", "TLA", "MIC", "SAS", "TSA",
+  "UMC"
+)
+
+# Eliminar los agregados de la base de datos, no nos sirven
+
+banco_mundial_paises <- banco_mundial_limpia %>%
+  filter(!codigo_pais %in% agregados)
+
+# Comprobar los países restantes
+
+n_distinct(banco_mundial_paises$codigo_pais)
+
+View(banco_mundial_paises)
+
+#Ahora si, la creacion del grafico
+
+inversion_mundial <- banco_mundial_paises %>%
+  filter(anio >= 2000) %>%
+  group_by(anio) %>%
+  summarise(
+    inversion_total = sum(inversion, na.rm = TRUE),
+    numero_paises = n_distinct(codigo_pais),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    inversion_millones = inversion_total / 1000000
+  ) %>%
+  arrange(anio)
+
+View(inversion_mundial)
+
+
+library(tidyverse)
+library(scales)
+
+```
+
+```{r}
+#| label: fig-inversion-mundial-agua
+#| fig-cap: "Figura X. Evolución internacional de la inversión en agua. Fuente: elaboración propia a partir de datos del Banco Mundial."
+#| fig-width: 9
+#| fig-height: 5
+#| fig-align: center
+
+ggplot(
+  inversion_mundial,
+  aes(x = anio, y = inversion_millones)
+) +
+  geom_line(
+    color = "#0077B6",
+    linewidth = 1.2
+  ) +
+  geom_point(
+    color = "#023E8A",
+    size = 2
+  ) +
+  scale_x_continuous(
+    breaks = seq(2000, 2025, 5)
+  ) +
+  scale_y_continuous(
+    labels = scales::label_number(
+      big.mark = ".",
+      decimal.mark = ","
+    )
+  ) +
+  labs(
+    title = "Evolución internacional de la inversión en agua",
+    subtitle = "Inversión en proyectos con participación privada",
+    x = "Año",
+    y = "Inversión (millones de dólares corrientes)"
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(face = "bold", size = 14),
+    plot.subtitle = element_text(size = 11),
+    plot.caption = element_text(face = "italic"),
+    panel.grid.minor = element_blank()
+  )
+
+```
+
+*Fuente: elaboración propia a partir de los datos del Banco Mundial.*
+
+## 2. Variación interanual de la inversión internacional en el sector del agua (2001-2024)
+
+Este segundo gráfico permite analizar cuánto aumenta o disminuye la inversión cada año respecto al anterior. Las barras verdes representan los años de crecimiento, mientras que las rojas indican aquellos en los que se reduce la inversión.
+
+Al igual que en el gráfico anterior, podemos observar una elevada inestabilidad. En 2001 se produce una caída cercana al 75 %, mientras que en 2004 se registra un crecimiento de aproximadamente el 230 %.
+
+El mayor crecimiento se produce en 2012, superando el **400 %**. Sin embargo, hay que tener en cuenta que en 2011 se había registrado el nivel de inversión más bajo de todo el periodo, lo que explica en parte que el incremento porcentual sea tan elevado.
+
+También destaca la recuperación de 2018, con un crecimiento cercano al 95 %, y la ligera caída de 2020, coincidiendo con el inicio de la pandemia.
+
+En los últimos años, la evolución ha sido negativa, con una reducción cercana al 65 % en 2023 y del 25 % en 2024.
+
+Por tanto, este gráfico confirma que los aumentos de la inversión en determinados años no siempre se mantienen a largo plazo.
+
+```{r}
+#| results: hide
+# Calcular la tasa de variación interanual
+
+variacion_mundial <- inversion_mundial %>%
+  arrange(anio) %>%
+  mutate(
+    variacion_anual = if_else(
+      anio - lag(anio) == 1 & lag(inversion_total) > 0,
+      ((inversion_total / lag(inversion_total)) - 1) * 100,
+      NA_real_
+    )
+  ) %>%
+  filter(!is.na(variacion_anual))
+
+View(variacion_mundial)
+
+```
+
+```{r}
+#| label: fig-variacion-mundial-agua
+#| fig-cap: "Figura Y. Variación interanual de la inversión internacional en agua. Fuente: elaboración propia a partir de datos del Banco Mundial."
+#| fig-width: 9
+#| fig-height: 5
+#| fig-align: center
+
+ggplot(
+  variacion_mundial,
+  aes(
+    x = anio,
+    y = variacion_anual,
+    fill = variacion_anual >= 0
+  )
+) +
+  geom_col(width = 0.75) +
+  geom_hline(
+    yintercept = 0,
+    color = "black",
+    linewidth = 0.5
+  ) +
+  scale_fill_manual(
+    values = c(
+      "TRUE" = "#2E8B57",
+      "FALSE" = "#C0392B"
+    ),
+    breaks = c("TRUE", "FALSE"),
+    labels = c("Crecimiento", "Contracción")
+  ) +
+  scale_x_continuous(
+    breaks = seq(2001, 2024, 2)
+  ) +
+  scale_y_continuous(
+    labels = scales::label_number(
+      suffix = "%",
+      decimal.mark = ","
+    )
+  ) +
+  labs(
+    title = "Variación interanual de la inversión en agua",
+    subtitle = "Tasas de crecimiento y contracción (2001-2024)",
+    x = "Año",
+    y = "Variación interanual (%)",
+    fill = "Evolución"
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(face = "bold", size = 14),
+    plot.subtitle = element_text(size = 11),
+    plot.caption = element_text(face = "italic"),
+    panel.grid.minor = element_blank(),
+    legend.position = "bottom"
+  )
+
+```
+
+*Fuente: elaboración propia a partir de los datos del Banco Mundial.*
+
+## 3. Evolución de la inversión en los principales países (2000-2024)
+
+En este gráfico se compara la evolución de los cinco países con mayor inversión acumulada durante el periodo analizado: Brasil, China, Malasia, México y Rusia.
+
+**Brasil** destaca especialmente en 2012, cuando alcanza aproximadamente los 4.600 millones de dólares de inversión. También presenta un importante crecimiento en 2022, llegando a los 3.900 millones.
+
+Por otro lado, **China** muestra un crecimiento bastante continuado entre 2016 y 2021, alcanzando en este último año unos 3.800 millones de dólares. Este crecimiento podría estar relacionado con el desarrollo económico del país, la urbanización y la necesidad de ampliar sus infraestructuras.
+
+Malasia presenta valores elevados en 2000 y 2004, mientras que México y Rusia destacan principalmente en 2015. Sin embargo, la falta de datos en algunos años dificulta el análisis de estos países.
+
+En conjunto, podemos observar que la inversión evoluciona de manera diferente en cada país y que economías como Brasil y China tienen un peso importante en las fluctuaciones internacionales.
+
+Cabe destacar que las interrupciones que aparecen en algunas líneas del gráfico se deben a la falta de información y no necesariamente a la ausencia de inversión.
+
+```{r}
+#| results: hide
+# Seleccionar los cinco países con mayor inversión de agua acumulada, prepraracion de datos 
+
+top5_paises <- banco_mundial_paises %>%
+  filter(anio >= 2000, anio <= 2024) %>%
+  group_by(pais) %>%
+  summarise(
+    inversion_acumulada = sum(inversion, na.rm = TRUE),
+    anios_disponibles = n_distinct(anio),
+    .groups = "drop"
+  ) %>%
+  arrange(desc(inversion_acumulada)) %>%
+  slice_head(n = 5) %>%
+  mutate(
+    inversion_millones = inversion_acumulada / 1000000
+  )
+
+View(top5_paises)
+
+top5_paises
+
+
+# Grafico hecho 
+
+# Seleccionar la serie temporal de los cinco países
+
+evolucion_top5 <- banco_mundial_paises %>%
+  filter(
+    pais %in% top5_paises$pais,
+    anio >= 2000,
+    anio <= 2024
+  ) %>%
+  mutate(
+    inversion_millones = inversion / 1000000
+  ) %>%
+  group_by(pais) %>%
+  complete(anio = 2000:2024) %>%
+  ungroup() %>%
+  arrange(pais, anio)
+
+View(evolucion_top5)
+```
+
+```{r}
+#| label: fig-evolucion-top5
+#| fig-cap: "Figura z. Evolución de la inversión en los cinco países con mayor inversión acumulada (2000-2024). Fuente: elaboración propia a partir de datos del Banco Mundial."
+#| fig-width: 9
+#| fig-height: 5
+#| fig-align: center
+
+ggplot(
+  evolucion_top5,
+  aes(
+    x = anio,
+    y = inversion_millones,
+    color = pais,
+    group = pais
+  )
+) +
+  geom_line(linewidth = 1.1) +
+  geom_point(size = 1.8, na.rm = TRUE) +
+  scale_color_brewer(palette = "Dark2") +
+  scale_x_continuous(
+    breaks = seq(2000, 2024, 4)
+  ) +
+  scale_y_continuous(
+    labels = scales::label_number(
+      big.mark = ".",
+      decimal.mark = ","
+    )
+  ) +
+  labs(
+    title = "Evolución de la inversión en los principales países",
+    subtitle = "Cinco países con mayor inversión acumulada (2000-2024)",
+    x = "Año",
+    y = "Inversión (millones de dólares corrientes)",
+    color = "País"
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(face = "bold", size = 14),
+    plot.subtitle = element_text(size = 11),
+    plot.caption = element_text(face = "italic"),
+    panel.grid.minor = element_blank(),
+    legend.position = "bottom"
+  )
+
+```
+
+*Fuente: elaboración propia a partir de los datos del Banco Mundial.*
+
+## 4. Distribución geográfica y concentración de la inversión en el sector del agua (2000-2024)
+
+Este gráfico muestra los diez países que más inversión han acumulado entre 2000 y 2024, así como el porcentaje que representa cada uno respecto al total registrado.
+
+China ocupa la primera posición, con un 31,5 % de la inversión, seguida de Brasil, con un 27,5 %. Entre ambos países concentran aproximadamente el **59 % del total**, lo que refleja una distribución bastante desigual.
+
+A continuación, encontramos a Malasia (8,1 %), México (6,8 %) y Rusia (3,8 %). El resto de los países presentan porcentajes considerablemente inferiores.
+
+Otro dato interesante es que los cinco primeros países concentran cerca del 78 % de la inversión, mientras que los diez primeros representan aproximadamente el 88 %.
+
+Esta concentración ayuda a entender las fluctuaciones observadas en los gráficos anteriores, ya que los cambios en la inversión de China o Brasil pueden tener una influencia importante sobre el conjunto internacional.
+
+No obstante, hay que tener en cuenta que una mayor inversión no implica necesariamente un mayor esfuerzo inversor, puesto que no se están considerando las diferencias de población o tamaño económico entre países.
+
+```{r}
+#| results: hide
+# Calcular la inversión acumulada por país
+
+ranking_paises <- banco_mundial_paises %>%
+  filter(anio >= 2000, anio <= 2024) %>%
+  group_by(pais) %>%
+  summarise(
+    inversion_acumulada = sum(inversion, na.rm = TRUE),
+    anios_disponibles = n_distinct(anio),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    inversion_millones = inversion_acumulada / 1000000,
+    porcentaje = inversion_acumulada /
+      sum(inversion_acumulada) * 100
+  ) %>%
+  arrange(desc(inversion_acumulada))
+
+View(ranking_paises)
+
+# Seleccionar los diez principales países
+
+top10_paises <- ranking_paises %>%
+  slice_head(n = 10)
+
+View(top10_paises)
+
+```
+
+```{r}
+#| label: fig-ranking-top10
+#| fig-cap: "Figura V. Países con mayor inversión acumulada en agua (2000-2024). Fuente: elaboración propia a partir de datos del Banco Mundial."
+#| fig-width: 9
+#| fig-height: 6
+#| fig-align: center
+
+ggplot(
+  top10_paises,
+  aes(
+    x = reorder(pais, inversion_millones),
+    y = inversion_millones
+  )
+) +
+  geom_col(
+    fill = "#0077B6",
+    width = 0.7
+  ) +
+  geom_text(
+    aes(
+      label = paste0(round(porcentaje, 1), "%")
+    ),
+    hjust = -0.2,
+    size = 3.8
+  ) +
+  coord_flip() +
+  scale_y_continuous(
+    labels = scales::label_number(
+      big.mark = ".",
+      decimal.mark = ","
+    ),
+    expand = expansion(mult = c(0, 0.18))
+  ) +
+  labs(
+    title = "Países con mayor inversión acumulada en agua",
+    subtitle = "Ranking de los diez principales países (2000-2024)",
+    x = "País",
+    y = "Inversión acumulada (millones de dólares corrientes)"
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(face = "bold", size = 14),
+    plot.subtitle = element_text(size = 11),
+    plot.caption = element_text(face = "italic"),
+    panel.grid.minor = element_blank(),
+    panel.grid.major.y = element_blank()
+  )
+
+```
+
+*Fuente: elaboración propia a partir de los datos del Banco Mundial.*
+
+## 5. Evolución de la inversión en gestión de aguas residuales en España (2008-2024)
+
+Para complementar el análisis internacional, en este último gráfico se estudia la evolución de la inversión en gestión de aguas residuales realizada por la industria española, utilizando los datos del INE.
+
+Podemos distinguir tres etapas principales:
+
+- **2008-2016:** se produce una fuerte reducción de la inversión, pasando de 236,53 millones de euros a 63,49 millones, lo que supone una caída de aproximadamente el 73 %. Esta etapa coincide con la crisis económica española.
+
+- **2017-2020:** la inversión se mantiene relativamente estable, aunque con pequeñas fluctuaciones. En 2020 vuelve a disminuir, coincidiendo con el inicio de la pandemia.
+
+- **2021-2024:** se observa una importante recuperación, alcanzando aproximadamente los 180 millones de euros en 2023. Sin embargo, en 2024 vuelve a reducirse hasta los 158 millones.
+
+Esta última recuperación podría estar relacionada con la reactivación económica tras la pandemia, las políticas medioambientales y la necesidad de modernizar las instalaciones industriales.
+
+A pesar de la mejora de los últimos años, todavía no se han recuperado los niveles de inversión registrados en 2008.
+
+```{r}
+#| results: hide
+# Comprobar la base de datos del INE
+
+View(ine_agua_limpia)
+
+str(ine_agua_limpia)
+
+range(ine_agua_limpia$anio)
+
+summary(ine_agua_limpia$inversion)
+
+# Comprobar duplicados por año
+
+ine_agua_limpia %>%
+  count(anio) %>%
+  filter(n > 1)
+
+
+#realizacion grafico 5
+inversion_espana <- ine_agua_limpia %>%
+  mutate(
+    anio = as.integer(anio),
+    inversion_millones = inversion / 1000000
+  ) %>%
+  arrange(anio)
+
+```
+
+```{r}
+
+#| label: fig-inversion-espana
+#| fig-cap: "Figura W. Evolución de la inversión en gestión de aguas residuales en España. Fuente: elaboración propia a partir de datos del INE."
+#| fig-width: 9
+#| fig-height: 5
+#| fig-align: center
+
+ggplot(
+  inversion_espana,
+  aes(x = anio, y = inversion_millones)
+) +
+  geom_area(
+    fill = "#90CAF9",
+    alpha = 0.4
+  ) +
+  geom_line(
+    color = "#0077B6",
+    linewidth = 1.2
+  ) +
+  geom_point(
+    color = "#023E8A",
+    size = 2.5
+  ) +
+  scale_x_continuous(
+    breaks = seq(
+      min(inversion_espana$anio),
+      max(inversion_espana$anio),
+      by = 2
+    )
+  ) +
+  scale_y_continuous(
+    labels = scales::label_number(
+      big.mark = ".",
+      decimal.mark = ","
+    )
+  ) +
+  labs(
+    title = "Evolución de la inversión en aguas residuales en España",
+    subtitle = "Inversión en gestión de aguas residuales",
+    x = "Año",
+    y = "Inversión (millones de euros corrientes)"
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(face = "bold", size = 14),
+    plot.subtitle = element_text(size = 11),
+    plot.caption = element_text(face = "italic"),
+    panel.grid.minor = element_blank()
+  )
+
+```
+
+*Fuente: elaboración propia a partir de los datos del Instituto Nacional de Estadística (INE).*
+
+Para concluir y tras analizar todos los graficos, podemos concluir que la inversión en el sector del agua presenta importantes fluctuaciones y no sigue una tendencia de crecimiento estable.
+
+A nivel internacional, destaca la concentración de la inversión en China y Brasil, que representan conjuntamente alrededor del 59 % del total registrado. En España, por otro lado, se observa una recuperación de la inversión industrial en gestión de aguas residuales desde 2021, aunque todavía no se han alcanzado los niveles de 2008.
+
+Factores como las crisis económicas, las dificultades de financiación y las políticas medioambientales podrían influir en estas variaciones. Por ello, es importante fomentar una inversión estable a largo plazo que permita mejorar las infraestructuras y garantizar una gestión sostenible de los recursos hídricos.
+
+## 
