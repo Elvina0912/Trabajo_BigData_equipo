@@ -1,0 +1,38 @@
+/* my_estilos.css: el CSS de vuestra web
+   Lo que pongáis aquí cambia el aspecto de la web.
+   Para probar: cambiad un valor, guardad, volved a hacer el render y mirad qué pasa
+   Lo que va entre barra-asterisco y asterisco-barra es un comentario: no hace nada */
+
+
+/* 1. Los títulos: h2 son los ##, h3 los ###
+   (si cambiáis de tema en _quarto.yml, revisad este color: con un tema oscuro no se vería) */
+h2, h3 {
+  color: #2c3e50;                     /* azul oscuro. PRUEBA: cambiadlo, p.ej. a #b22222 */
+}
+
+
+/* 2. Una línea debajo de los ## */
+h2 {
+  border-bottom: 2px solid #e67e22;   /* grosor, tipo de línea y color (naranja) */
+}
+
+
+/* 3. El texto (p son los párrafos; ul y ol, las listas) */
+p, ul, ol {
+  text-align: justify;                /* alineado a los dos lados. PRUEBA: left */
+}
+
+
+/* 4. Vuestras clases (empiezan por un punto). En el .qmd:  [este texto]{.subrayado-naranjita} */
+.subrayado-naranjita {
+  background-color: #fde3c8;          /* fondo naranja claro, como un subrayador */
+}
+
+.fuente {
+  font-size: 0.8em;                   /* más pequeño */
+  color: gray;
+}
+
+
+/* 5. Vuestras reglas: ponedlas aquí abajo */
+
