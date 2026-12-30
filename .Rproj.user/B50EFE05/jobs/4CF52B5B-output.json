@@ -1,0 +1,7 @@
+[1,"==> quarto preview proyecto_agua_IA_aixa/proyecto_agua_IA_aixa/trabajo_agua_IA_aixa.qmd --to html --no-watch-inputs --no-browse\n\n"]
+[1,"\r\n\r\nprocessing file: trabajo_agua_IA_aixa.qmd\r\n\r  |                                                     \r  |                                               |   0%\r  |                                                     \r  |.......                                        |  14%                       \r  |                                                     \r  |.............                                  |  29% [unnamed-chunk-1]     "]
+[1,"\r\n\r\n"]
+[1,"Error:\r\n! No such file: ./datos/isoc_eb_ain2__custom_25099483_linear_2_0.csv\r\nBacktrace:\r\n    ▆\r\n 1. └─rio::import(\"./datos/isoc_eb_ain2__custom_25099483_linear_2_0.csv\")\r\n"]
+[1,"\r\r\nQuitting from trabajo_agua_IA_aixa.qmd:12-115 [unnamed-chunk-1]\r\n                                                                                                                 \r\n"]
+[1,"Ejecución interrumpida\r\n"]
+[1,"WARN: Error encountered when rendering files\n"]
