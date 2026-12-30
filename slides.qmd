@@ -1,0 +1,827 @@
+---
+#- para el trabajo INDIVIDUAL: borra este fichero y las 3 líneas de "Slides" en _quarto.yml
+title: "La evolucion de la inversion del agua y su relacion con la IA"   #- CAMBIALO !!!
+author: "Nuria Blasco, Aixa Juarez y Elvina Danylenko"          #- CAMBIALO !!!
+date: 2026-12-23                                               #- CAMBIALO !!! (formato YYYY-MM-DD)
+format:
+  revealjs:
+    theme: simple                 #- {default, simple, dark, night, moon, serif, solarized, sky, beige, league, blood}
+    slide-number: c/t
+    transition: fade
+    width: 1600
+    height: 900
+    scrollable: true
+    footer: "Slides hechas con [Quarto](https://quarto.org/). Licencia [CC BY](https://creativecommons.org/licenses/by/4.0/deed.es). [Volver a la web](index.html)"
+    title-slide-attributes:
+      data-background-color: "#2c3e50"   #- color de fondo de la slide del título
+execute:
+  echo: false                   #- en las slides no se ve el código
+---
+
+```{r}
+#| include: false
+
+library(tidyverse)
+library(readr)
+library(janitor)
+library(rio)
+library(scales)
+library(readxl)
+library(eurostat)
+
+# Datos del Banco Mundial
+ruta <- "./datos/banco_mundial_limpia.csv"
+datos_originales <- read_csv(ruta, show_col_types = FALSE)
+
+# Datos del INE
+ine <- rio::import("./datos/ine_agua_limpia.csv")
+
+# Datos de Eurostat sobre IA
+datos_ia <- rio::import(
+  "./datos/isoc_eb_ain2__custom_25099483_linear_2_0.csv"
+)
+
+# Datos para el análisis de inversión tecnológica y agua
+wastewater_management <- rio::import(
+  "./datos/Wastewater_management.xlsx"
+)
+aguas_residuales <- rio::import(
+  "./datos/Recog_trat_aguas_residuales.xlsx"
+)
+agua_suministrada <- rio::import(
+  "./datos/Agua_suministrada_a_la_red.xlsx"
+)
+inversion_aprox_IA <- rio::import(
+  "./datos/Inversion_IA_proxy.xlsx"
+)
+```
+
+
+# La inversión del agua y la inteligencia artificial
+
+**Nuria Blasco · Aixa Juarez · Elvina Danylenko**
+
+Universidad de Valencia
+
+## ¿Por qué importa invertir en agua?
+
+El agua es esencial para la sociedad, la economía y el medioambiente.
+
+- El cambio climático aumenta la presión sobre los recursos hídricos.
+- La población y la demanda de agua siguen generando nuevos retos.
+- Las infraestructuras necesitan inversión y modernización.
+- La tecnología y la inteligencia artificial pueden mejorar su gestión.
+
+## Las tres preguntas del trabajo
+
+1. ¿Cómo ha evolucionado la inversión en el sector del agua durante los últimos años?
+2. ¿Qué papel está teniendo la inteligencia artificial en la modernización del sector?
+3. ¿Existe una relación entre la inversión en IA y el crecimiento de la inversión en agua?
+
+```{r}
+#| include: false
+
+library(readr)
+library(tidyverse)
+library(janitor)
+library(rio)
+
+# Importar la base del Banco Mundial
+ruta <- "./datos/banco_mundial_limpia.csv"
+
+datos_originales <- read_csv(
+  ruta,
+  show_col_types = FALSE
+)
+
+# Comprobar si los encabezados son una observación
+stopifnot(ncol(datos_originales) == 4)
+
+if (!is.na(suppressWarnings(
+  as.integer(names(datos_originales)[3])
+))) {
+  datos_originales <- read_csv(
+    ruta,
+    col_names = FALSE,
+    show_col_types = FALSE
+  )
+}
+
+# Asignar nombres a las columnas
+names(datos_originales) <- c(
+  "pais",
+  "codigo_pais",
+  "anio",
+  "inversion"
+)
+
+# Preparar los datos
+datos <- datos_originales %>%
+  mutate(
+    pais = as.character(pais),
+    codigo_pais = as.character(codigo_pais),
+    anio = as.integer(anio),
+    inversion = as.numeric(inversion)
+  ) %>%
+  filter(
+    !is.na(inversion),
+    !is.na(anio),
+    !is.na(pais),
+    !is.na(codigo_pais)
+  )
+
+# Limpiar y ordenar
+datos_limpios <- datos %>%
+  select(pais, codigo_pais, anio, inversion) %>%
+  mutate(
+    pais = str_squish(pais),
+    codigo_pais = str_squish(codigo_pais)
+  ) %>%
+  arrange(pais, anio)
+
+# Crear la base definitiva
+banco_mundial_limpia <- datos_limpios %>%
+  select(pais, codigo_pais, anio, inversion) %>%
+  arrange(pais, anio)
+
+ine <- rio::import("./datos/ine_agua_limpia.csv")
+
+ine_agua_limpia <- ine %>%
+  select(anio, inversion) %>%
+  mutate(
+    anio = as.integer(anio),
+    inversion = as.numeric(inversion)
+  ) %>%
+  filter(!is.na(anio), !is.na(inversion)) %>%
+  arrange(anio)
+
+# 1. Preparación de los datos del Banco Mundial
+agregados <- c(
+  "TEA", "EAP", "IBD", "LTE", "LCN",
+  "LAC", "TLA", "MIC", "SAS", "TSA", "UMC"
+)
+
+banco_mundial_paises <- banco_mundial_limpia %>%
+  filter(!codigo_pais %in% agregados)
+
+inversion_mundial <- banco_mundial_paises %>%
+  filter(anio >= 2000) %>%
+  group_by(anio) %>%
+  summarise(
+    inversion_total = sum(inversion, na.rm = TRUE),
+    numero_paises = n_distinct(codigo_pais),
+    .groups = "drop"
+  ) %>%
+  mutate(inversion_millones = inversion_total / 1000000) %>%
+  arrange(anio)
+
+variacion_mundial <- inversion_mundial %>%
+  arrange(anio) %>%
+  mutate(
+    variacion_anual = if_else(
+      anio - lag(anio) == 1 & lag(inversion_total) > 0,
+      ((inversion_total / lag(inversion_total)) - 1) * 100,
+      NA_real_
+    )
+  ) %>%
+  filter(!is.na(variacion_anual))
+
+top5_paises <- banco_mundial_paises %>%
+  filter(anio >= 2000, anio <= 2024) %>%
+  group_by(pais) %>%
+  summarise(
+    inversion_acumulada = sum(inversion, na.rm = TRUE),
+    anios_disponibles = n_distinct(anio),
+    .groups = "drop"
+  ) %>%
+  arrange(desc(inversion_acumulada)) %>%
+  slice_head(n = 5)
+
+evolucion_top5 <- banco_mundial_paises %>%
+  filter(
+    pais %in% top5_paises$pais,
+    anio >= 2000,
+    anio <= 2024
+  ) %>%
+  mutate(inversion_millones = inversion / 1000000) %>%
+  group_by(pais) %>%
+  complete(anio = 2000:2024) %>%
+  ungroup() %>%
+  arrange(pais, anio)
+
+ranking_paises <- banco_mundial_paises %>%
+  filter(anio >= 2000, anio <= 2024) %>%
+  group_by(pais) %>%
+  summarise(
+    inversion_acumulada = sum(inversion, na.rm = TRUE),
+    anios_disponibles = n_distinct(anio),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    inversion_millones = inversion_acumulada / 1000000,
+    porcentaje = inversion_acumulada /
+      sum(inversion_acumulada) * 100
+  ) %>%
+  arrange(desc(inversion_acumulada))
+
+top10_paises <- ranking_paises %>%
+  slice_head(n = 10)
+
+
+# 2. Preparación de la inversión en España
+inversion_espana <- ine_agua_limpia %>%
+  mutate(
+    anio = as.integer(anio),
+    inversion_millones = inversion / 1000000
+  ) %>%
+  arrange(anio)
+
+
+# 3. Preparación de los datos de inteligencia artificial
+datos_ia_filtrados <- datos_ia %>%
+  filter(
+    geo == "ES",
+    nace_r2 == "E",
+    indic_is == "E_AI_TANY"
+  )
+
+datos_comparacion <- datos_ia %>%
+  filter(
+    geo == "ES",
+    indic_is == "E_AI_TANY",
+    TIME_PERIOD %in% c(2024, 2025),
+    nace_r2 %in% c("E", "C10-S951_X_K")
+  ) %>%
+  mutate(
+    actividad = if_else(
+      nace_r2 == "E",
+      "Agua, saneamiento y residuos",
+      "Conjunto de empresas"
+    )
+  )
+
+
+# 4. Preparación de la comparación de inversiones
+wastewater_management <- na.omit(wastewater_management)
+
+wastewater_limpia <- data.frame(
+  año = 2015:2023,
+  inversion_agua = as.numeric(
+    unlist(wastewater_management[2, 2:10])
+  )
+)
+
+inversion_limpia <- data.frame(
+  año = 2015:2025,
+  equipos_TIC = as.numeric(
+    unlist(inversion_aprox_IA[12, 2:12])
+  ),
+  investigacion_desarrollo = as.numeric(
+    unlist(inversion_aprox_IA[29, 2:12])
+  )
+)
+
+datos_combinados_IA_AGUA <- inversion_limpia %>%
+  inner_join(wastewater_limpia, by = "año")
+
+comparacion <- datos_combinados_IA_AGUA %>%
+  mutate(
+    ID = investigacion_desarrollo /
+      investigacion_desarrollo[1] * 100,
+    TIC = equipos_TIC / equipos_TIC[1] * 100,
+    Agua = inversion_agua / inversion_agua[1] * 100
+  )
+
+comparacion_long <- comparacion %>%
+  select(año, ID, TIC, Agua) %>%
+  pivot_longer(
+    cols = c(ID, TIC, Agua),
+    names_to = "indicador",
+    values_to = "indice"
+  )
+
+
+# 5. Preparación de los datos territoriales del INE
+agua_suministrada <- agua_suministrada %>%
+  mutate(
+    ccaa = if_else(is.na(`2024`), ...1, NA_character_)
+  ) %>%
+  fill(ccaa) %>%
+  filter(!is.na(`2024`)) %>%
+  pivot_longer(
+    cols = `2024`:`2000`,
+    names_to = "año",
+    values_to = "valor"
+  ) %>%
+  mutate(año = as.integer(año))
+
+aguas_residuales <- aguas_residuales %>%
+  mutate(
+    ccaa = if_else(is.na(`2024`), ...1, NA_character_)
+  ) %>%
+  fill(ccaa) %>%
+  filter(!is.na(`2024`)) %>%
+  pivot_longer(
+    cols = `2024`:`2000`,
+    names_to = "año",
+    values_to = "valor"
+  ) %>%
+  mutate(año = as.integer(año)) %>%
+  rename(indicador = `...1`)
+
+aguas_espana <- aguas_residuales %>%
+  filter(ccaa == "Total Nacional")
+
+aguas_ccaa <- aguas_residuales %>%
+  filter(ccaa != "Total Nacional")
+```
+
+## ¿Cómo ha evolucionado la inversión mundial?
+
+Entre 2000 y 2024, la inversión en proyectos de agua y saneamiento con participación privada ha experimentado grandes fluctuaciones.
+
+- El máximo se registra en el año 2000.
+- En 2011 se alcanza el mínimo de la serie.
+- Tras varios repuntes, la inversión vuelve a caer entre 2022 y 2024.
+
+## La evolución no muestra un crecimiento estable a largo plazo.
+
+```{r}
+#| echo: false
+#| fig-height: 5
+
+ggplot(inversion_mundial,
+       aes(x = anio, y = inversion_millones)) +
+  geom_line(color = "#0077B6", linewidth = 1.2) +
+  geom_point(color = "#023E8A", size = 2) +
+  scale_x_continuous(breaks = seq(2000, 2025, 5)) +
+  scale_y_continuous(
+    labels = scales::label_number(
+      big.mark = ".", decimal.mark = ","
+    )
+  ) +
+  labs(
+    title = "Evolución internacional de la inversión en agua",
+    subtitle = "Proyectos con participación privada (2000-2024)",
+    x = "Año",
+    y = "Millones de dólares corrientes"
+  ) +
+  theme_minimal()
+```
+
+## La inversión cambia mucho de un año a otro
+
+No solo importa cuánto se invierte, sino también cómo cambia la inversión cada año.
+
+- Las barras verdes indican crecimiento.
+- Las barras rojas representan descensos.
+- En algunos años se producen variaciones especialmente elevadas.
+
+## Esto confirma la inestabilidad de la inversión internacional.
+
+```{r}
+#| echo: false
+#| fig-height: 5
+
+ggplot(variacion_mundial,
+       aes(x = anio, y = variacion_anual,
+           fill = variacion_anual >= 0)) +
+  geom_col(width = 0.75) +
+  geom_hline(yintercept = 0, color = "black") +
+  scale_fill_manual(
+    values = c("TRUE" = "#2E8B57", "FALSE" = "#C0392B"),
+    breaks = c("TRUE", "FALSE"),
+    labels = c("Crecimiento", "Contracción")
+  ) +
+  scale_x_continuous(breaks = seq(2001, 2024, 2)) +
+  scale_y_continuous(
+    labels = scales::label_number(suffix = "%", decimal.mark = ",")
+  ) +
+  labs(
+    title = "Variación interanual de la inversión en agua",
+    x = "Año",
+    y = "Variación (%)",
+    fill = "Evolución"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "bottom")
+```
+
+
+## ¿Qué países destacan en inversión?
+
+El análisis de los cinco países con mayor inversión acumulada muestra diferencias importantes:
+
+- Brasil destaca por sus fuertes repuntes en determinados años.
+- China presenta un crecimiento destacado entre 2016 y 2021.
+- Malasia, México y Rusia también aparecen entre los principales inversores.
+
+## Las interrupciones de algunas líneas se deben a la falta de datos disponibles.
+
+```{r}
+#| echo: false
+#| fig-height: 5
+
+ggplot(evolucion_top5,
+       aes(x = anio, y = inversion_millones,
+           color = pais, group = pais)) +
+  geom_line(linewidth = 1.1) +
+  geom_point(size = 1.8, na.rm = TRUE) +
+  scale_color_brewer(palette = "Dark2") +
+  scale_x_continuous(breaks = seq(2000, 2024, 4)) +
+  scale_y_continuous(
+    labels = scales::label_number(
+      big.mark = ".", decimal.mark = ","
+    )
+  ) +
+  labs(
+    title = "Inversión en los cinco principales países",
+    x = "Año",
+    y = "Millones de dólares",
+    color = "País"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "bottom")
+```
+
+
+## La inversión se concentra en pocos países
+
+China representa aproximadamente el 31,5 % de la inversión acumulada y Brasil el 27,5 %.
+
+- Ambos países concentran cerca del 59 % del total.
+- Los cinco primeros países reúnen aproximadamente el 78 %.
+- Los diez primeros representan alrededor del 88 %.
+
+## Por tanto, la inversión internacional está muy concentrada geográficamente.
+
+```{r}
+#| echo: false
+#| fig-height: 5.5
+
+ggplot(top10_paises,
+       aes(x = reorder(pais, inversion_millones),
+           y = inversion_millones)) +
+  geom_col(fill = "#0077B6", width = 0.7) +
+  geom_text(
+    aes(label = paste0(round(porcentaje, 1), "%")),
+    hjust = -0.2,
+    size = 3.8
+  ) +
+  coord_flip() +
+  scale_y_continuous(
+    labels = scales::label_number(
+      big.mark = ".", decimal.mark = ","
+    ),
+    expand = expansion(mult = c(0, 0.18))
+  ) +
+  labs(
+    title = "Países con mayor inversión acumulada",
+    subtitle = "Porcentaje sobre el total (2000-2024)",
+    x = "País",
+    y = "Millones de dólares"
+  ) +
+  theme_minimal()
+```
+
+## ¿Qué ocurre con la inversión en España?
+
+La inversión industrial en gestión de aguas residuales muestra tres etapas:
+
+- **2008-2016:** fuerte descenso, de 236,53 a 63,49 millones de euros.
+- **2017-2020:** etapa de relativa estabilidad.
+- **2021-2024:** recuperación hasta 2023 y nuevo descenso en 2024.
+
+## Aunque la inversión se ha recuperado, todavía no alcanza el nivel de 2008.
+
+```{r}
+#| echo: false
+#| fig-height: 5
+
+ggplot(inversion_espana,
+       aes(x = anio, y = inversion_millones)) +
+  geom_area(fill = "#90CAF9", alpha = 0.4) +
+  geom_line(color = "#0077B6", linewidth = 1.2) +
+  geom_point(color = "#023E8A", size = 2.5) +
+  scale_x_continuous(
+    breaks = seq(
+      min(inversion_espana$anio),
+      max(inversion_espana$anio),
+      by = 2
+    )
+  ) +
+  scale_y_continuous(
+    labels = scales::label_number(
+      big.mark = ".", decimal.mark = ","
+    )
+  ) +
+  labs(
+    title = "Inversión en gestión de aguas residuales en España",
+    x = "Año",
+    y = "Millones de euros"
+  ) +
+  theme_minimal()
+```
+
+## La inteligencia artificial gana presencia
+
+En las empresas de agua, saneamiento y residuos, el uso de inteligencia artificial ha aumentado:
+
+- En 2024, el 9 % utilizaba al menos una tecnología de IA.
+- En 2025, el porcentaje alcanzó el 17,82 %.
+- El incremento fue de 8,82 puntos porcentuales.
+
+## La adopción prácticamente se duplicó en un año.
+
+```{r}
+#| echo: false
+#| fig-height: 5
+
+datos_ia_filtrados %>%
+  filter(!is.na(OBS_VALUE)) %>%
+  ggplot(aes(x = factor(TIME_PERIOD), y = OBS_VALUE)) +
+  geom_col(fill = "#397B83", width = 0.6) +
+  geom_text(
+    aes(label = paste0(OBS_VALUE, "%")),
+    vjust = -0.5,
+    size = 5
+  ) +
+  labs(
+    title = "Adopción de IA en las actividades del sector",
+    subtitle = "España: agua, saneamiento y residuos",
+    x = "Año",
+    y = "Empresas que utilizan IA (%)"
+  ) +
+  scale_y_continuous(limits = c(0, 22), breaks = seq(0, 20, 5)) +
+  theme_minimal()
+```
+
+## ¿Cómo puede ayudar la IA a gestionar el agua?
+
+La inteligencia artificial puede aplicarse en distintas fases del ciclo del agua:
+
+- **Monitorización:** analizar datos de sensores, presión y caudal.
+- **Predicción:** anticipar el consumo y detectar posibles fugas.
+- **Tratamiento:** optimizar la depuración y el uso de energía.
+- **Eficiencia:** reducir pérdidas, costes y consumo de recursos.
+
+Su principal utilidad es ayudar a tomar decisiones con más información y anticipación.
+
+
+## La IA ya se aplica en proyectos reales
+
+**Aqualia y SDG Group**
+
+- Desarrollaron modelos de aprendizaje automático para predecir el caudal y detectar anomalías en redes de distribución.
+- Las pruebas se realizaron en Talavera de la Reina y Dénia.
+- Según los resultados comunicados por las empresas, mejoró el rendimiento hidráulico entre un 5 % y un 8 %.
+
+**Aqualia e IBM**
+
+- Aplicaron inteligencia artificial en la depuradora de Lleida.
+- El sistema analiza datos y recomienda ajustes en el tratamiento.
+- Según las empresas, redujo el consumo eléctrico y el uso de productos químicos.
+
+Estos casos muestran aplicaciones en la distribución y en la depuración del agua.
+
+
+## ¿El sector del agua utiliza tanta IA como otras empresas?
+
+Comparamos las empresas de agua, saneamiento y residuos con un grupo más amplio de empresas en España.
+
+- En 2024: 9 % frente a 11,31 %.
+- En 2025: 17,82 % frente a 20,27 %.
+
+
+## La adopción aumenta en ambos grupos, pero el sector del agua sigue ligeramente por debajo.
+
+```{r}
+#| echo: false
+#| fig-height: 5
+
+ggplot(datos_comparacion,
+       aes(x = factor(TIME_PERIOD),
+           y = OBS_VALUE,
+           fill = actividad)) +
+  geom_col(position = "dodge", width = 0.7) +
+  labs(
+    title = "Adopción de inteligencia artificial en España",
+    subtitle = "Comparación entre la sección E y el conjunto empresarial",
+    x = "Año",
+    y = "Empresas que utilizan IA (%)",
+    fill = "Actividad"
+  ) +
+  theme_minimal()
+```
+
+## ¿Cómo estudiamos la relación entre tecnología y agua?
+
+Para analizar esta posible relación utilizamos datos de Eurostat y del INE.
+
+Comparamos tres indicadores:
+
+- Inversión en investigación y desarrollo (I+D).
+- Inversión en equipos de tecnologías de la información y la comunicación (TIC).
+- Inversión pública en gestión de aguas residuales.
+
+El periodo común es 2015-2023. Transformamos las series en índices con base 2015 = 100 para poder compararlas.
+
+**Importante:** I+D y TIC son aproximaciones al desarrollo tecnológico, no inversiones exclusivamente destinadas a IA.
+
+## ¿Cómo evolucionan las inversiones?
+
+La comparación permite observar tres comportamientos:
+
+- La inversión en I+D presenta una trayectoria creciente.
+- Los equipos TIC muestran una evolución diferente y una caída pronunciada a partir de 2021.
+- La inversión pública en aguas residuales se recupera en los últimos años.
+
+## Evolución de la inversión tecnológica y en agua
+
+```{r}
+#| echo: false
+#| fig-height: 5
+
+ggplot(comparacion_long,
+       aes(x = año, y = indice,
+           color = indicador, group = indicador)) +
+  geom_line(linewidth = 1) +
+  geom_point() +
+  labs(
+    title = "Evolución de la inversión tecnológica y en agua",
+    x = "Año",
+    y = "Índice (2015 = 100)",
+    color = "Indicador"
+  ) +
+  theme_minimal()
+```
+
+## ¿Existe una relación entre ambas inversiones?
+
+Los coeficientes de correlación obtenidos son:
+
+- **I+D e inversión en agua: 0,811.** Asociación positiva relativamente fuerte.
+- **Equipos TIC e inversión en agua: -0,768.** Asociación negativa durante el periodo analizado.
+
+La I+D presenta la relación positiva más clara con la inversión pública en aguas residuales.
+
+Sin embargo, una correlación no demuestra causalidad: no podemos afirmar que el aumento de la I+D provoque un aumento de la inversión en agua.
+
+## ¿Cómo evoluciona el suministro de agua en España?
+
+El volumen de agua suministrada permite observar cómo cambian las necesidades de abastecimiento a lo largo del tiempo.
+
+Este indicador nos ofrece una visión general de la evolución del suministro en el conjunto del país.
+
+```{r}
+#| echo: false
+#| include: false
+#| fig-height: 5
+
+ggplot(
+  agua_suministrada %>% filter(ccaa == "Total Nacional"),
+  aes(x = año, y = valor, group = 1)
+) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 2) +
+  labs(
+    title = "Evolución del agua suministrada en España",
+    x = "Año",
+    y = "Volumen de agua (miles de m³)"
+  ) +
+  theme_minimal()
+```
+
+## ¿Qué ocurre con las aguas residuales?
+
+Analizamos tres indicadores relacionados con la gestión de las aguas residuales:
+
+- Importe facturado.
+- Volumen de aguas residuales tratadas.
+- Agua reutilizada.
+
+Estos indicadores ayudan a conocer la evolución del saneamiento y el aprovechamiento del agua en España.
+
+```{r}
+#| echo: false
+#| include: false
+#| fig-height: 5
+
+ggplot(
+  aguas_espana,
+  aes(x = año, y = valor, color = indicador, group = indicador)
+) +
+  geom_line(linewidth = 1) +
+  geom_point() +
+  facet_wrap(~indicador, scales = "free_y") +
+  labs(
+    title = "Evolución de las aguas residuales en España",
+    x = "Año",
+    y = "Valor",
+    color = "Indicador"
+  ) +
+  theme_minimal()
+```
+
+## El suministro de agua no es igual en todas las comunidades
+
+El análisis territorial muestra diferencias importantes entre comunidades autónomas.
+
+- Andalucía registra uno de los mayores volúmenes de suministro.
+- Cataluña, la Comunitat Valenciana y Madrid también presentan cifras elevadas.
+- La población, la actividad económica y las características territoriales ayudan a contextualizar estas diferencias.
+
+## Agua suministrada por comunidades autónoma
+
+```{r}
+#| echo: false
+#| fig-height: 5.5
+
+ggplot(
+  agua_suministrada %>% filter(ccaa != "Total Nacional"),
+  aes(x = año, y = valor, color = ccaa, group = ccaa)
+) +
+  geom_line(linewidth = 0.8) +
+  geom_point() +
+  labs(
+    title = "Agua suministrada por comunidades autónomas",
+    x = "Año",
+    y = "Volumen de agua (miles de m³)",
+    color = "Comunidad autónoma"
+  ) +
+  theme_minimal()
+```
+
+## También existen diferencias en el tratamiento y la reutilización
+
+Los datos muestran diferencias territoriales en:
+
+- El volumen de aguas residuales tratadas.
+- El importe facturado por los servicios.
+- El agua reutilizada.
+
+La reutilización presenta una distribución heterogénea entre comunidades, lo que refleja distintas características y necesidades de gestión.
+
+## Aguas residuales por comunidades autónomas
+
+```{r}
+#| echo: false
+#| fig-height: 5.5
+
+ggplot(
+  aguas_ccaa,
+  aes(x = año, y = valor, color = ccaa, group = ccaa)
+) +
+  geom_line(linewidth = 0.8) +
+  facet_wrap(~indicador, scales = "free_y") +
+  labs(
+    title = "Aguas residuales por comunidades autónomas",
+    x = "Año",
+    y = "Valor",
+    color = "Comunidad autónoma"
+  ) +
+  theme_minimal()
+```
+
+## ¿Qué limitaciones tiene nuestro análisis?
+
+- La inversión en I+D y equipos TIC es una aproximación al desarrollo tecnológico, no una medida directa de inversión en IA.
+- El análisis de inversión en agua se centra en la gestión pública de aguas residuales y no en todo el sector hídrico.
+- Los datos de adopción de IA para las actividades analizadas se concentran en 2024 y 2025.
+- Algunas series presentan cambios o variaciones que deben interpretarse con cautela.
+
+Por tanto, los resultados permiten identificar tendencias y asociaciones, pero no demostrar relaciones causales.
+
+## ¿Qué hemos aprendido?
+
+- La inversión internacional en agua presenta fluctuaciones y está concentrada en pocos países.
+- En España, la inversión en gestión de aguas residuales se ha recuperado, aunque no ha alcanzado los niveles de 2008.
+- La adopción de IA en las actividades de agua, saneamiento y residuos ha aumentado.
+- La inversión en I+D muestra una asociación positiva con la inversión pública en aguas residuales.
+- La gestión del agua presenta diferencias importantes entre comunidades autónomas.
+
+El sector necesita inversión estable, innovación y una gestión eficiente de los recursos.
+
+## El futuro del agua también es tecnológico
+
+La inteligencia artificial y el Big Data pueden ayudar a:
+
+- Detectar fugas y anticipar averías.
+- Mejorar la planificación del consumo.
+- Optimizar las plantas de tratamiento.
+- Reducir costes y aprovechar mejor los recursos.
+
+El reto no consiste solamente en incorporar tecnología, sino en conseguir que contribuya a una gestión del agua más eficiente y sostenible.
+
+## Fuentes de información
+
+- Banco Mundial: datos de inversión en proyectos de agua y saneamiento.
+- Eurostat: estadísticas sobre adopción de inteligencia artificial e inversión tecnológica.
+- Instituto Nacional de Estadística (INE): datos de suministro, saneamiento, tratamiento y reutilización del agua.
+- Aqualia, SDG Group e IBM: información sobre los casos prácticos de aplicación de inteligencia artificial.
+
+## ¡Muchas gracias por vuestra atención! {background-color="#2c3e50"}
+
+**¿Alguna pregunta?**
+
+Nuria Blasco · Aixa Juarez · Elvina Danylenko

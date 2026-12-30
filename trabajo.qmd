@@ -1,0 +1,1660 @@
+---
+title: "La evolucion de la inversion del agua y su relacion con la IA"   #- CAMBIALO !!!
+description: |
+  Análisis de la evolución de la inversión en el sector del agua y su relación con el desarrollo de la inteligencia artificial
+author:                                       #- CAMBIALO !!! vuestros nombres (individual: solo el tuyo)
+  - name: Nuria Blasco
+    affiliation: Universitat de València
+  - name: Aixa Juarez
+    affiliation: Universitat de València
+  - name: Elvina Danylenko
+    affiliation: Universitat de València
+date: 2026-12-23                              #- CAMBIALO !!! (formato YYYY-MM-DD)
+title-block-banner: true                      #- {true, false}
+toc-location: left                            #- el índice a la izquierda {left, right}
+---
+
+<!-- esto es un ejemplo: cambiadlo por vuestro trabajo, pero mantened la estructura:
+     resumen, introducción, datos, resultados, conclusiones y bibliografía -->
+
+## Resumen
+
+En este trabajo se analiza la evolución de la inversión en el sector del agua y su relación con el desarrollo tecnológico y la inteligencia artificial. Se estudia cómo diferentes factores medioambientales hacen necesaria una mayor inversión en infraestructuras, mientras que buen uso de las tecnologías como la IA pueden mejorar la gestión del agua a nivel internacional, nacional y territorial. A partir de datos del Banco Mundial, Eurostat e INE, se comparan las tendencias de inversión para conocer si el desarrollo tecnológico está relacionado con la evolución del sector del agua.
+
+
+## Introducción
+El agua es uno de los recursos naturales más importantes para el desarrollo de la sociedad y de la economía. Su disponibilidad y gestión son fundamentales para el bienestar de la población, el funcionamiento de las actividades productivas y la conservación del medioambiente.
+
+Sin embargo, en los últimos años, variables como el cambio climático, el crecimiento de la población, el aumento de la demanda y la escasez de recursos hídricos han generado nuevos desafíos para el sector.
+
+Debido a esta situación, la inversión en infraestructuras relacionadas con el abastecimiento, el saneamiento y el tratamiento del agua ha adquirido una especial importancia.
+Por otro lado, vivimos en un contexto de constante transformación tecnológica, en el que la digitalización y la inteligencia artificial (IA) están adquiriendo cada vez más protagonismo en diferentes sectores económicos. El sector del agua no ha sido ninguna excepción, ya que la incorporación de estas tecnologías puede contribuir a mejorar la gestión de los recursos hídricos, reducir los costes, anticipar posibles averías, detectar fugas y optimizar el consumo energético.
+
+La incorporación de la inteligencia artificial también plantea nuevos retos desde el punto de vista económico. Su implantación requiere inversión en tecnología, formación de trabajadores y modernización de las infraestructuras. Por este motivo, resulta interesante estudiar si el crecimiento de la inversión en inteligencia artificial está relacionado con la evolución de la inversión en el sector del agua y si ambas presentan comportamientos similares a lo largo del tiempo.
+
+El objetivo principal de este trabajo es analizar la evolución económica y tecnológica del sector del agua durante los últimos años, prestando especial atención a la inversión y al papel de la inteligencia artificial en su modernización.
+
+## Las preguntas
+El trabajo se centra en contestar a estas 3 preguntas, donde cada una de nosotras responderá a una de ellas. Las preguntas son:
+
+1. ¿Cómo ha evolucionado la inversión en el sector del agua durante los últimos años?
+
+2. ¿Qué papel está teniendo la inteligencia artificial en la modernización del sector?
+
+3. ¿Existe una relación entre la inversión en IA y el crecimiento de la inversión en agua?
+
+
+# **1. ¿Cómo ha evolucionado la inversión en el sector del agua durante los últimos años?**
+
+## 1.1 Datos
+
+```{r}
+#| results: hide
+# Cargar librerías
+
+library(readr)
+library(tidyverse)
+library(janitor)
+library(rio)
+
+
+# ==========================================
+# IMPORTACIÓN DE LA BASE DEL BANCO MUNDIAL
+# ==========================================
+
+# Establecer la ruta del archivo
+
+ruta <- "./datos/banco_mundial_limpia.csv"
+
+
+# Importar la base de datos sin saltar filas
+
+datos_originales <- read_csv(
+  ruta,
+  show_col_types = FALSE
+)
+
+
+# Ver los datos
+
+View(datos_originales)
+
+
+# Comprobar las columnas
+
+names(datos_originales)
+
+
+# Ver las primeras filas
+
+head(datos_originales)
+
+
+# ==========================================
+# PREPARACIÓN Y LIMPIEZA DE LOS DATOS
+# ==========================================
+
+# La base de datos ya se encuentra en formato largo,
+# por lo que no es necesario utilizar pivot_longer().
+
+
+# Comprobar que existen cuatro columnas
+
+stopifnot(ncol(datos_originales) == 4)
+
+
+# Si los encabezados son una observación,
+# volver a importar sin eliminar la primera fila
+
+if (!is.na(suppressWarnings(
+  as.integer(names(datos_originales)[3])
+))) {
+  datos_originales <- read_csv(
+    ruta,
+    col_names = FALSE,
+    show_col_types = FALSE
+  )
+}
+
+
+# Asignar los nombres correctos a las columnas
+
+names(datos_originales) <- c(
+  "pais",
+  "codigo_pais",
+  "anio",
+  "inversion"
+)
+
+
+# Convertir las variables al formato adecuado
+# y eliminar valores ausentes
+
+datos <- datos_originales %>%
+  mutate(
+    pais = as.character(pais),
+    codigo_pais = as.character(codigo_pais),
+    anio = as.integer(anio),
+    inversion = as.numeric(inversion)
+  ) %>%
+  filter(
+    !is.na(inversion),
+    !is.na(anio),
+    !is.na(pais),
+    !is.na(codigo_pais)
+  )
+
+
+# ==========================================
+# LIMPIEZA DE LA BASE DE DATOS
+# ==========================================
+
+# 1. Seleccionar las variables necesarias
+
+datos_limpios <- datos %>%
+  select(
+    pais,
+    codigo_pais,
+    anio,
+    inversion
+  )
+
+
+# 2. Eliminar espacios sobrantes
+
+datos_limpios <- datos_limpios %>%
+  mutate(
+    pais = str_squish(pais),
+    codigo_pais = str_squish(codigo_pais)
+  )
+
+
+# 3. Ordenar por país y año
+
+datos_limpios <- datos_limpios %>%
+  arrange(pais, anio)
+
+
+# 4. Comprobar duplicados por país y año
+
+duplicados <- datos_limpios %>%
+  count(pais, anio) %>%
+  filter(n > 1)
+
+duplicados
+
+
+# 5. Comprobar valores ausentes
+
+colSums(is.na(datos_limpios))
+
+
+# 6. Comprobar dimensiones y estructura
+
+dim(datos_limpios)
+
+str(datos_limpios)
+
+
+# 7. Comprobar años disponibles
+
+range(datos_limpios$anio)
+
+
+# 8. Comprobar países y agregados disponibles
+
+n_distinct(datos_limpios$pais)
+
+
+# 9. Comprobar las primeras observaciones
+
+head(datos_limpios)
+
+
+# 10. Visualizar la base limpia
+
+View(datos_limpios)
+
+
+# Comprobar resultado
+
+View(datos)
+
+
+# ==========================================
+# BASE DE DATOS DEFINITIVA DEL BANCO MUNDIAL
+# ==========================================
+
+# Crear la base definitiva
+
+banco_mundial_limpia <- datos_limpios %>%
+  select(
+    pais,
+    codigo_pais,
+    anio,
+    inversion
+  ) %>%
+  arrange(pais, anio)
+
+
+# Comprobar la base
+
+View(banco_mundial_limpia)
+
+
+# Comprobar nombres de las columnas
+
+names(banco_mundial_limpia)
+
+
+# Comprobar primeras observaciones
+
+head(banco_mundial_limpia)
+
+
+# Comprobar dimensiones
+
+dim(banco_mundial_limpia)
+
+
+# Comprobar estructura
+
+str(banco_mundial_limpia)
+
+
+# Comprobar valores ausentes
+
+colSums(is.na(banco_mundial_limpia))
+
+
+# Comprobar duplicados por país y año
+
+banco_mundial_limpia %>%
+  count(pais, anio) %>%
+  filter(n > 1)
+
+
+# Comprobar años disponibles
+
+range(banco_mundial_limpia$anio)
+
+
+# Comprobar número de países y agregados
+
+n_distinct(banco_mundial_limpia$pais)
+
+# ==========================================
+# BASE DE DATOS DEFINITIVA DEL BANCO MUNDIAL
+# ==========================================
+
+# Crear la base definitiva
+
+banco_mundial_limpia <- datos_limpios %>%
+  select(
+    pais,
+    codigo_pais,
+    anio,
+    inversion
+  ) %>%
+  arrange(pais, anio)
+
+
+# Comprobar la base
+
+View(banco_mundial_limpia)
+
+
+# Comprobar nombres de las columnas
+
+names(banco_mundial_limpia)
+
+
+# Comprobar primeras observaciones
+
+head(banco_mundial_limpia)
+
+
+# Comprobar dimensiones
+
+dim(banco_mundial_limpia)
+
+
+# Comprobar estructura
+
+str(banco_mundial_limpia)
+
+
+# Comprobar valores ausentes
+
+colSums(is.na(banco_mundial_limpia))
+
+
+# Comprobar duplicados por país y año
+
+banco_mundial_limpia %>%
+  count(pais, anio) %>%
+  filter(n > 1)
+
+
+# Comprobar años disponibles
+
+range(banco_mundial_limpia$anio)
+
+
+# Comprobar número de países y agregados
+
+n_distinct(banco_mundial_limpia$pais)
+
+# 10. Visualizar la base final
+View(datos_limpios)
+
+
+
+
+# Comprobar resultado
+View(datos)
+
+
+# BASE DE DATOS DEL BANCO MUNDIAL LIMPIA
+
+library(tidyverse)
+
+# Crear base limpia definitiva
+
+banco_mundial_limpia <- datos_limpios %>%
+  select(
+    pais,
+    codigo_pais,
+    anio,
+    inversion
+  ) %>%
+  arrange(pais, anio)
+
+
+# Comprobar la base
+
+View(banco_mundial_limpia)
+
+
+# Comprobar nombres de las columnas
+
+names(banco_mundial_limpia)
+
+
+# Comprobar dimensiones
+
+dim(banco_mundial_limpia)
+
+
+# Comprobar estructura
+
+str(banco_mundial_limpia)
+
+
+# Comprobar valores ausentes
+
+colSums(is.na(banco_mundial_limpia))
+
+
+# Comprobar duplicados por país y año
+
+banco_mundial_limpia %>%
+  count(pais, anio) %>%
+  filter(n > 1)
+
+
+# Comprobar años disponibles
+
+range(banco_mundial_limpia$anio)
+
+
+# Comprobar número de países y agregados
+
+n_distinct(banco_mundial_limpia$pais)
+
+
+# Comprobar primeras observaciones
+
+head(banco_mundial_limpia)
+
+
+
+
+
+
+# ==========================================
+# 2. BASE DE DATOS DEL INE
+# ==========================================
+
+# Cargar librerías
+
+library(tidyverse)
+library(readr)
+library(janitor)
+library(rio)
+
+
+# Importar la base de datos del INE
+
+ine <- rio::import(
+  "./datos/ine_agua_limpia.csv"
+)
+
+
+# Comprobar la base
+
+View(ine)
+
+names(ine)
+
+head(ine)
+
+
+# ==========================================
+# LIMPIEZA DE LA BASE DE DATOS DEL INE
+# ==========================================
+
+# Asegurar el formato correcto de las variables
+
+ine_agua_limpia <- ine %>%
+  select(
+    anio,
+    inversion
+  ) %>%
+  mutate(
+    anio = as.integer(anio),
+    inversion = as.numeric(inversion)
+  ) %>%
+  filter(
+    !is.na(anio),
+    !is.na(inversion)
+  ) %>%
+  arrange(anio)
+
+
+# Comprobar la base definitiva
+
+View(ine_agua_limpia)
+
+
+# Comprobar nombres de las columnas
+
+names(ine_agua_limpia)
+
+
+# Comprobar estructura
+
+str(ine_agua_limpia)
+
+
+# Comprobar dimensiones
+
+dim(ine_agua_limpia)
+
+
+# Comprobar valores ausentes
+
+colSums(is.na(ine_agua_limpia))
+
+
+# Comprobar años disponibles
+
+range(ine_agua_limpia$anio)
+
+
+# Comprobar duplicados por año
+
+ine_agua_limpia %>%
+  count(anio) %>%
+  filter(n > 1)
+
+
+# Comprobar primeras observaciones
+
+head(ine_agua_limpia)
+
+```
+
+## 1.2. Evolución mundial de la inversión en el sector del agua
+
+En este primer gráfico podemos observar cómo ha evolucionado la inversión en proyectos de agua y saneamiento con participación privada entre 2000 y 2024, utilizando los datos del Banco Mundial.
+
+Lo que más destaca es la irregularidad de la inversión a lo largo de los años, ya que se alternan periodos de crecimiento con otros de fuertes caídas. En el año 2000 se alcanza el valor más alto de toda la serie, con aproximadamente 6.400 millones de dólares, mientras que en 2011 se registra el mínimo, con unos 1.150 millones.
+
+Entre 2007 y 2011 se observa una tendencia descendente que coincide con la crisis financiera de 2008. Las dificultades de financiación y la incertidumbre económica podrían explicar parte de esta reducción.
+
+En 2012 se produce una importante recuperación, aunque durante los años siguientes la inversión continúa fluctuando. También destaca la recuperación de 2021 y 2022 tras el inicio de la pandemia.
+
+Sin embargo, entre 2022 y 2024 la inversión disminuye aproximadamente un **75 %**, pasando de 5.300 a 1.350 millones de dólares.
+
+En general, no se aprecia una tendencia de crecimiento estable. Esto podría deberse, entre otros factores, a que los proyectos de infraestructuras hídricas requieren grandes cantidades de dinero y largos periodos de ejecución.
+
+```{r}
+#| results: hide
+
+# Comprobar si existe el agregado mundial
+banco_mundial_limpia %>%
+  filter(codigo_pais == "WLD")
+
+#Comprobar los países disponibles
+banco_mundial_limpia %>%
+  distinct(pais, codigo_pais) %>%
+  arrange(pais) %>%
+  print(n = Inf)
+
+#limpieza adicional del banco mundial
+
+# Identificar los nombres correspondientes a agregados
+
+agregados <- c(
+  "TEA", "EAP", "IBD", "LTE", "LCN",
+  "LAC", "TLA", "MIC", "SAS", "TSA",
+  "UMC"
+)
+
+# Eliminar los agregados de la base de datos, no nos sirven
+
+banco_mundial_paises <- banco_mundial_limpia %>%
+  filter(!codigo_pais %in% agregados)
+
+# Comprobar los países restantes
+
+n_distinct(banco_mundial_paises$codigo_pais)
+
+View(banco_mundial_paises)
+
+#Ahora si, la creacion del grafico
+
+inversion_mundial <- banco_mundial_paises %>%
+  filter(anio >= 2000) %>%
+  group_by(anio) %>%
+  summarise(
+    inversion_total = sum(inversion, na.rm = TRUE),
+    numero_paises = n_distinct(codigo_pais),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    inversion_millones = inversion_total / 1000000
+  ) %>%
+  arrange(anio)
+
+View(inversion_mundial)
+
+
+library(tidyverse)
+library(scales)
+
+```
+
+```{r}
+#| label: fig-inversion-mundial-agua
+#| fig-cap: "Evolución internacional de la inversión en agua. Fuente: elaboración propia a partir de datos del Banco Mundial."
+#| fig-width: 9
+#| fig-height: 5
+#| fig-align: center
+
+ggplot(
+  inversion_mundial,
+  aes(x = anio, y = inversion_millones)
+) +
+  geom_line(
+    color = "#0077B6",
+    linewidth = 1.2
+  ) +
+  geom_point(
+    color = "#023E8A",
+    size = 2
+  ) +
+  scale_x_continuous(
+    breaks = seq(2000, 2025, 5)
+  ) +
+  scale_y_continuous(
+    labels = scales::label_number(
+      big.mark = ".",
+      decimal.mark = ","
+    )
+  ) +
+  labs(
+    title = "Evolución internacional de la inversión en agua",
+    subtitle = "Inversión en proyectos con participación privada",
+    x = "Año",
+    y = "Inversión (millones de dólares corrientes)"
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(face = "bold", size = 14),
+    plot.subtitle = element_text(size = 11),
+    plot.caption = element_text(face = "italic"),
+    panel.grid.minor = element_blank()
+  )
+
+```
+
+
+## 1.3. Variación interanual de la inversión internacional en el sector del agua (2001-2024)
+
+Este segundo gráfico permite analizar cuánto aumenta o disminuye la inversión cada año respecto al anterior. Las barras verdes representan los años de crecimiento, mientras que las rojas indican aquellos en los que se reduce la inversión.
+
+Al igual que en el gráfico anterior, podemos observar una elevada inestabilidad. En 2001 se produce una caída cercana al 75 %, mientras que en 2004 se registra un crecimiento de aproximadamente el 230 %.
+
+El mayor crecimiento se produce en 2012, superando el **400 %**. Sin embargo, hay que tener en cuenta que en 2011 se había registrado el nivel de inversión más bajo de todo el periodo, lo que explica en parte que el incremento porcentual sea tan elevado.
+
+También destaca la recuperación de 2018, con un crecimiento cercano al 95 %, y la ligera caída de 2020, coincidiendo con el inicio de la pandemia.
+
+En los últimos años, la evolución ha sido negativa, con una reducción cercana al 65 % en 2023 y del 25 % en 2024.
+
+Por tanto, este gráfico confirma que los aumentos de la inversión en determinados años no siempre se mantienen a largo plazo.
+
+```{r}
+#| results: hide
+# Calcular la tasa de variación interanual
+
+variacion_mundial <- inversion_mundial %>%
+  arrange(anio) %>%
+  mutate(
+    variacion_anual = if_else(
+      anio - lag(anio) == 1 & lag(inversion_total) > 0,
+      ((inversion_total / lag(inversion_total)) - 1) * 100,
+      NA_real_
+    )
+  ) %>%
+  filter(!is.na(variacion_anual))
+
+View(variacion_mundial)
+
+```
+
+```{r}
+#| label: fig-variacion-mundial-agua
+#| fig-cap: "Variación interanual de la inversión internacional en agua. Fuente: elaboración propia a partir de datos del Banco Mundial."
+#| fig-width: 9
+#| fig-height: 5
+#| fig-align: center
+
+ggplot(
+  variacion_mundial,
+  aes(
+    x = anio,
+    y = variacion_anual,
+    fill = variacion_anual >= 0
+  )
+) +
+  geom_col(width = 0.75) +
+  geom_hline(
+    yintercept = 0,
+    color = "black",
+    linewidth = 0.5
+  ) +
+  scale_fill_manual(
+    values = c(
+      "TRUE" = "#2E8B57",
+      "FALSE" = "#C0392B"
+    ),
+    breaks = c("TRUE", "FALSE"),
+    labels = c("Crecimiento", "Contracción")
+  ) +
+  scale_x_continuous(
+    breaks = seq(2001, 2024, 2)
+  ) +
+  scale_y_continuous(
+    labels = scales::label_number(
+      suffix = "%",
+      decimal.mark = ","
+    )
+  ) +
+  labs(
+    title = "Variación interanual de la inversión en agua",
+    subtitle = "Tasas de crecimiento y contracción (2001-2024)",
+    x = "Año",
+    y = "Variación interanual (%)",
+    fill = "Evolución"
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(face = "bold", size = 14),
+    plot.subtitle = element_text(size = 11),
+    plot.caption = element_text(face = "italic"),
+    panel.grid.minor = element_blank(),
+    legend.position = "bottom"
+  )
+
+```
+
+
+## 1.4. Evolución de la inversión en los principales países (2000-2024)
+
+En este gráfico se compara la evolución de los cinco países con mayor inversión acumulada durante el periodo analizado: Brasil, China, Malasia, México y Rusia.
+
+**Brasil** destaca especialmente en 2012, cuando alcanza aproximadamente los 4.600 millones de dólares de inversión. También presenta un importante crecimiento en 2022, llegando a los 3.900 millones.
+
+Por otro lado, **China** muestra un crecimiento bastante continuado entre 2016 y 2021, alcanzando en este último año unos 3.800 millones de dólares. Este crecimiento podría estar relacionado con el desarrollo económico del país, la urbanización y la necesidad de ampliar sus infraestructuras.
+
+Malasia presenta valores elevados en 2000 y 2004, mientras que México y Rusia destacan principalmente en 2015. Sin embargo, la falta de datos en algunos años dificulta el análisis de estos países.
+
+En conjunto, podemos observar que la inversión evoluciona de manera diferente en cada país y que economías como Brasil y China tienen un peso importante en las fluctuaciones internacionales.
+
+Cabe destacar que las interrupciones que aparecen en algunas líneas del gráfico se deben a la falta de información y no necesariamente a la ausencia de inversión.
+
+```{r}
+#| results: hide
+# Seleccionar los cinco países con mayor inversión de agua acumulada, prepraracion de datos 
+
+top5_paises <- banco_mundial_paises %>%
+  filter(anio >= 2000, anio <= 2024) %>%
+  group_by(pais) %>%
+  summarise(
+    inversion_acumulada = sum(inversion, na.rm = TRUE),
+    anios_disponibles = n_distinct(anio),
+    .groups = "drop"
+  ) %>%
+  arrange(desc(inversion_acumulada)) %>%
+  slice_head(n = 5) %>%
+  mutate(
+    inversion_millones = inversion_acumulada / 1000000
+  )
+
+View(top5_paises)
+
+top5_paises
+
+
+# Grafico hecho 
+
+# Seleccionar la serie temporal de los cinco países
+
+evolucion_top5 <- banco_mundial_paises %>%
+  filter(
+    pais %in% top5_paises$pais,
+    anio >= 2000,
+    anio <= 2024
+  ) %>%
+  mutate(
+    inversion_millones = inversion / 1000000
+  ) %>%
+  group_by(pais) %>%
+  complete(anio = 2000:2024) %>%
+  ungroup() %>%
+  arrange(pais, anio)
+
+View(evolucion_top5)
+```
+
+```{r}
+#| label: fig-evolucion-top5
+#| fig-cap: "Evolución de la inversión en los cinco países con mayor inversión acumulada (2000-2024). Fuente: elaboración propia a partir de datos del Banco Mundial."
+#| fig-width: 9
+#| fig-height: 5
+#| fig-align: center
+
+ggplot(
+  evolucion_top5,
+  aes(
+    x = anio,
+    y = inversion_millones,
+    color = pais,
+    group = pais
+  )
+) +
+  geom_line(linewidth = 1.1) +
+  geom_point(size = 1.8, na.rm = TRUE) +
+  scale_color_brewer(palette = "Dark2") +
+  scale_x_continuous(
+    breaks = seq(2000, 2024, 4)
+  ) +
+  scale_y_continuous(
+    labels = scales::label_number(
+      big.mark = ".",
+      decimal.mark = ","
+    )
+  ) +
+  labs(
+    title = "Evolución de la inversión en los principales países",
+    subtitle = "Cinco países con mayor inversión acumulada (2000-2024)",
+    x = "Año",
+    y = "Inversión (millones de dólares corrientes)",
+    color = "País"
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(face = "bold", size = 14),
+    plot.subtitle = element_text(size = 11),
+    plot.caption = element_text(face = "italic"),
+    panel.grid.minor = element_blank(),
+    legend.position = "bottom"
+  )
+
+```
+
+
+## 1.5. Distribución geográfica y concentración de la inversión en el sector del agua (2000-2024)
+
+Este gráfico muestra los diez países que más inversión han acumulado entre 2000 y 2024, así como el porcentaje que representa cada uno respecto al total registrado.
+
+China ocupa la primera posición, con un 31,5 % de la inversión, seguida de Brasil, con un 27,5 %. Entre ambos países concentran aproximadamente el **59 % del total**, lo que refleja una distribución bastante desigual.
+
+A continuación, encontramos a Malasia (8,1 %), México (6,8 %) y Rusia (3,8 %). El resto de los países presentan porcentajes considerablemente inferiores.
+
+Otro dato interesante es que los cinco primeros países concentran cerca del 78 % de la inversión, mientras que los diez primeros representan aproximadamente el 88 %.
+
+Esta concentración ayuda a entender las fluctuaciones observadas en los gráficos anteriores, ya que los cambios en la inversión de China o Brasil pueden tener una influencia importante sobre el conjunto internacional.
+
+No obstante, hay que tener en cuenta que una mayor inversión no implica necesariamente un mayor esfuerzo inversor, puesto que no se están considerando las diferencias de población o tamaño económico entre países.
+
+```{r}
+#| results: hide
+# Calcular la inversión acumulada por país
+
+ranking_paises <- banco_mundial_paises %>%
+  filter(anio >= 2000, anio <= 2024) %>%
+  group_by(pais) %>%
+  summarise(
+    inversion_acumulada = sum(inversion, na.rm = TRUE),
+    anios_disponibles = n_distinct(anio),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    inversion_millones = inversion_acumulada / 1000000,
+    porcentaje = inversion_acumulada /
+      sum(inversion_acumulada) * 100
+  ) %>%
+  arrange(desc(inversion_acumulada))
+
+View(ranking_paises)
+
+# Seleccionar los diez principales países
+
+top10_paises <- ranking_paises %>%
+  slice_head(n = 10)
+
+View(top10_paises)
+
+```
+
+```{r}
+#| label: fig-ranking-top10
+#| fig-cap: "Países con mayor inversión acumulada en agua (2000-2024). Fuente: elaboración propia a partir de datos del Banco Mundial."
+#| fig-width: 9
+#| fig-height: 6
+#| fig-align: center
+
+ggplot(
+  top10_paises,
+  aes(
+    x = reorder(pais, inversion_millones),
+    y = inversion_millones
+  )
+) +
+  geom_col(
+    fill = "#0077B6",
+    width = 0.7
+  ) +
+  geom_text(
+    aes(
+      label = paste0(round(porcentaje, 1), "%")
+    ),
+    hjust = -0.2,
+    size = 3.8
+  ) +
+  coord_flip() +
+  scale_y_continuous(
+    labels = scales::label_number(
+      big.mark = ".",
+      decimal.mark = ","
+    ),
+    expand = expansion(mult = c(0, 0.18))
+  ) +
+  labs(
+    title = "Países con mayor inversión acumulada en agua",
+    subtitle = "Ranking de los diez principales países (2000-2024)",
+    x = "País",
+    y = "Inversión acumulada (millones de dólares corrientes)"
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(face = "bold", size = 14),
+    plot.subtitle = element_text(size = 11),
+    plot.caption = element_text(face = "italic"),
+    panel.grid.minor = element_blank(),
+    panel.grid.major.y = element_blank()
+  )
+
+```
+
+
+## 1.6. Evolución de la inversión en gestión de aguas residuales en España (2008-2024)
+
+Para complementar el análisis internacional, en este último gráfico se estudia la evolución de la inversión en gestión de aguas residuales realizada por la industria española, utilizando los datos del INE.
+
+Podemos distinguir tres etapas principales:
+
+- **2008-2016:** se produce una fuerte reducción de la inversión, pasando de 236,53 millones de euros a 63,49 millones, lo que supone una caída de aproximadamente el 73 %. Esta etapa coincide con la crisis económica española.
+
+- **2017-2020:** la inversión se mantiene relativamente estable, aunque con pequeñas fluctuaciones. En 2020 vuelve a disminuir, coincidiendo con el inicio de la pandemia.
+
+- **2021-2024:** se observa una importante recuperación, alcanzando aproximadamente los 180 millones de euros en 2023. Sin embargo, en 2024 vuelve a reducirse hasta los 158 millones.
+
+Esta última recuperación podría estar relacionada con la reactivación económica tras la pandemia, las políticas medioambientales y la necesidad de modernizar las instalaciones industriales.
+
+A pesar de la mejora de los últimos años, todavía no se han recuperado los niveles de inversión registrados en 2008.
+
+```{r}
+#| results: hide
+# Comprobar la base de datos del INE
+
+View(ine_agua_limpia)
+
+str(ine_agua_limpia)
+
+range(ine_agua_limpia$anio)
+
+summary(ine_agua_limpia$inversion)
+
+# Comprobar duplicados por año
+
+ine_agua_limpia %>%
+  count(anio) %>%
+  filter(n > 1)
+
+
+#realizacion grafico 5
+inversion_espana <- ine_agua_limpia %>%
+  mutate(
+    anio = as.integer(anio),
+    inversion_millones = inversion / 1000000
+  ) %>%
+  arrange(anio)
+
+```
+
+```{r}
+
+#| label: fig-inversion-espana
+#| fig-cap: "Evolución de la inversión en gestión de aguas residuales en España. Fuente: elaboración propia a partir de datos del INE."
+#| fig-width: 9
+#| fig-height: 5
+#| fig-align: center
+
+ggplot(
+  inversion_espana,
+  aes(x = anio, y = inversion_millones)
+) +
+  geom_area(
+    fill = "#90CAF9",
+    alpha = 0.4
+  ) +
+  geom_line(
+    color = "#0077B6",
+    linewidth = 1.2
+  ) +
+  geom_point(
+    color = "#023E8A",
+    size = 2.5
+  ) +
+  scale_x_continuous(
+    breaks = seq(
+      min(inversion_espana$anio),
+      max(inversion_espana$anio),
+      by = 2
+    )
+  ) +
+  scale_y_continuous(
+    labels = scales::label_number(
+      big.mark = ".",
+      decimal.mark = ","
+    )
+  ) +
+  labs(
+    title = "Evolución de la inversión en aguas residuales en España",
+    subtitle = "Inversión en gestión de aguas residuales",
+    x = "Año",
+    y = "Inversión (millones de euros corrientes)"
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(face = "bold", size = 14),
+    plot.subtitle = element_text(size = 11),
+    plot.caption = element_text(face = "italic"),
+    panel.grid.minor = element_blank()
+  )
+
+```
+
+
+Para concluir y tras analizar todos los graficos, podemos concluir que la inversión en el sector del agua presenta importantes fluctuaciones y no sigue una tendencia de crecimiento estable.
+
+A nivel internacional, destaca la concentración de la inversión en China y Brasil, que representan conjuntamente alrededor del 59 % del total registrado. En España, por otro lado, se observa una recuperación de la inversión industrial en gestión de aguas residuales desde 2021, aunque todavía no se han alcanzado los niveles de 2008.
+
+Factores como las crisis económicas, las dificultades de financiación y las políticas medioambientales podrían influir en estas variaciones. Por ello, es importante fomentar una inversión estable a largo plazo que permita mejorar las infraestructuras y garantizar una gestión sostenible de los recursos hídricos.
+
+
+
+# **2. ¿Qué papel está teniendo la inteligencia artificial en la modernización del sector?**
+
+### 2.1.1. Fuente de datos y metodología
+
+```{r}
+#| results: hide
+# 1. PREPARACIÓN DEL ENTORNO DE TRABAJO
+
+# 1.1. CARGA DE PAQUETES
+library(dplyr)
+library(ggplot2)
+library(eurostat)
+library(dplyr)
+
+# 2. IMPORTACIÓN DE LOS DATOS
+
+datos_ia <- rio::import("./datos/isoc_eb_ain2__custom_25099483_linear_2_0.csv")
+
+# 3. EXPLORACIÓN INICIAL
+
+head(datos_ia)
+
+# 4. COMPROBAR LAS CATEGORÍAS DISPONIBLES
+
+dplyr::distinct(
+  datos_ia,
+  nace_r2,
+  `Statistical classification of economic activities in the European Community (NACE Rev. 2)`
+)
+
+dplyr::distinct(datos_ia, indic_is, `Information society indicator`)
+
+
+# 5. FILTRAR LOS DATOS DE INTERÉS
+
+datos_ia_filtrados <- datos_ia |>
+  dplyr::filter(
+    geo == "ES",
+    nace_r2 == "E",
+    indic_is == "E_AI_TANY"
+  )
+
+
+head(datos_ia_filtrados)
+
+# 6. VISUALIZAR LOS AÑOS Y SUS VALORES
+
+datos_ia_filtrados |>
+  dplyr::select(
+    TIME_PERIOD,
+    OBS_VALUE,
+    OBS_FLAG
+  )
+
+# 7. GUARDAR LOS DATOS FILTRADOS
+
+rio::export(
+  datos_ia_filtrados,
+  "./datos/datos_ia_agua_españa.csv"
+)
+
+
+# 8. ANÁLISIS DE LA EVOLUCIÓN
+
+datos_ia_filtrados |>
+  dplyr::filter(!is.na(OBS_VALUE)) |>
+  dplyr::select(TIME_PERIOD, OBS_VALUE)
+
+
+# 9. CÁLCULO DE LA VARIACIÓN
+
+incremento <- 17.82 - 9
+
+crecimiento <- ((17.82 - 9) / 9) * 100
+
+incremento
+crecimiento
+
+
+# 10. REPRESENTACIÓN GRÁFICA
+
+datos_ia |>
+  dplyr::filter(
+    geo == "ES",
+    indic_is == "E_AI_TANY",
+    TIME_PERIOD %in% c(2024, 2025),
+    nace_r2 %in% c("E", "C10-S951_X_K")
+  ) |>
+  dplyr::select(
+    nace_r2,
+    TIME_PERIOD,
+    OBS_VALUE
+  )
+
+datos_comparacion <- datos_ia |>
+  dplyr::filter(
+    geo == "ES",
+    indic_is == "E_AI_TANY",
+    TIME_PERIOD %in% c(2024, 2025),
+    nace_r2 %in% c("E", "C10-S951_X_K")
+  ) |>
+  dplyr::mutate(
+    actividad = dplyr::if_else(
+      nace_r2 == "E",
+      "Agua, saneamiento y residuos",
+      "Conjunto de empresas"
+    )
+  )
+```
+
+Para estudiar cómo está contribuyendo la inteligencia artificial a modernizar el sector del agua, primero debemos conocer hasta qué punto las empresas están incorporando estas tecnologías. Por eso, como punto de partida, hemos analizado su presencia en las actividades relacionadas con este sector.
+
+Para realizar el análisis, hemos utilizado datos de Eurostat, concretamente del conjunto isoc_eb_ain2, que recoge información sobre el uso de inteligencia artificial en las empresas según su actividad económica.
+
+El estudio se centra en España y en la sección E de la clasificación NACE Rev. 2, que incluye el suministro de agua, el saneamiento, la gestión de residuos y la descontaminación. Hemos elegido este grupo porque reúne distintas actividades relacionadas con la gestión del agua y permite tener una visión más amplia de la incorporación de estas tecnologías.
+
+Dentro de esta clasificación, hemos seleccionado el indicador E_AI_TANY, que recoge el porcentaje de empresas que utilizan al menos una tecnología de inteligencia artificial. Nos ha parecido interesante utilizar este indicador porque permite conocer de forma general hasta qué punto se está incorporando la IA, sin centrarnos únicamente en una aplicación concreta. Así podemos tener una primera aproximación antes de analizar cómo se utiliza realmente en el sector.
+
+Por otro lado, los datos seleccionados corresponden a empresas con diez o más personas empleadas, ya que este es el criterio de tamaño empresarial disponible en la selección realizada en Eurostat. Por tanto, los resultados no incluyen a las empresas de menor tamaño.
+
+Una vez descargados los datos, los importamos y trabajamos con ellos en RStudio. Filtramos la información para quedarnos únicamente con España, la actividad económica seleccionada y el indicador elegido. Después organizamos los resultados y elaboramos un gráfico para representar su evolución.
+
+### 2.1.2. Evolución y análisis de los resultados
+
+Los datos muestran un aumento del porcentaje de empresas que utilizan al menos una tecnología de inteligencia artificial. En 2024, este porcentaje era del 9 %, mientras que en 2025 alcanzó el 17,82 %. Esto supone un incremento de 8,82 puntos porcentuales, por lo que su presencia prácticamente se duplicó en un año.
+
+Este aumento muestra que la inteligencia artificial está teniendo una presencia cada vez mayor en las actividades analizadas. Es un dato interesante si tenemos en cuenta que se trata de actividades que requieren controlar infraestructuras, gestionar recursos y supervisar distintos procesos. En este contexto, disponer de información y poder anticiparse a determinados problemas puede resultar especialmente útil.
+
+Sin embargo, hay que tener en cuenta que estos porcentajes no nos dicen exactamente cómo están utilizando la inteligencia artificial las empresas ni qué resultados están obteniendo. Una empresa puede utilizar alguna herramienta de IA sin que eso signifique necesariamente que haya modernizado todos sus procesos o conseguido mejoras importantes en su eficiencia. Por tanto, estos datos nos permiten conocer el nivel de adopción, pero no medir directamente sus efectos.
+
+```{r}
+#| label: fig-adopcion-ia-agua
+#| fig-cap: "Adopción de inteligencia artificial en actividades de agua, saneamiento y residuos. Fuente: Eurostat, conjunto de datos isoc_eb_ain2."
+#| fig-width: 9
+#| fig-height: 5
+#| fig-align: center
+
+datos_ia_filtrados |>
+  dplyr::filter(!is.na(OBS_VALUE)) |>
+  ggplot(aes(x = factor(TIME_PERIOD), y = OBS_VALUE)) +
+  geom_col(fill = "#397B83", width = 0.6) +
+  geom_text(
+    aes(label = paste0(OBS_VALUE, "%")),
+    vjust = -0.5,
+    size = 5
+  ) +
+  labs(
+    title = "La adopción de inteligencia artificial en el sector",
+    subtitle = "España | Actividades de agua, saneamiento y residuos",
+    x = "Año",
+    y = "Empresas que utilizan IA (%)"
+  ) +
+  scale_y_continuous(
+    limits = c(0, 22),
+    breaks = seq(0, 20, 5)
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(face = "bold", size = 14),
+    plot.subtitle = element_text(size = 10),
+    axis.title = element_text(face = "bold"),
+    panel.grid.minor = element_blank()
+  )
+
+```
+
+### 2.1.3. Alcance y limitaciones del análisis
+
+Una de las dificultades que encontramos durante el análisis fue la disponibilidad de datos. Aunque Eurostat recoge información de otros años, para la selección realizada los valores de 2021 y 2023 aparecen como no disponibles y marcados con indicadores de baja fiabilidad. Por lo que hemos centrado la comparación en 2024 y 2025, que son los años con datos válidos.
+
+Esto nos permite observar qué ha ocurrido recientemente, aunque no podemos estudiar una evolución a largo plazo ni saber cómo ha cambiado la adopción de estas tecnologías durante un periodo más amplio.
+
+También debemos recordar que la sección E incluye actividades de suministro de agua, saneamiento, gestión de residuos y descontaminación. Por tanto, los resultados representan al conjunto de estas actividades y no exclusivamente a las empresas dedicadas al agua.
+
+A pesar de estas limitaciones, el análisis nos ofrece una primera aproximación a la incorporación de la inteligencia artificial en estas actividades. Para entender mejor su importancia en la modernización del sector del agua, debemos ir un paso más allá y estudiar qué usos tiene, cómo se aplica y qué cambios puede aportar a su gestión.
+
+## 2.2. Aplicaciones de la inteligencia artificial en el sector del agua
+
+La inteligencia artificial tiene aplicaciones en distintas fases de la gestión del agua, desde su distribución hasta el tratamiento y la depuración. Su utilidad está principalmente en analizar la información que generan las instalaciones, detectar posibles problemas y ayudar a mejorar la planificación de los recursos.
+
+### 2.2.1. Monitorización y análisis de datos
+
+Mediante sensores y sistemas de telemedida se pueden recoger datos sobre el funcionamiento de las redes, como la presión, el caudal y los niveles de consumo. La inteligencia artificial permite analizar esta información e identificar cambios o comportamientos que pueden indicar alguna incidencia.
+
+### 2.2.2. Predicción del consumo y detección de fugas
+
+A partir de datos históricos y factores como la meteorología, la estacionalidad y los patrones de consumo, los modelos predictivos permiten estimar la demanda de agua y anticipar posibles variaciones. También detectar anomalías en el caudal o la presión que podrían estar relacionadas con fugas, roturas o consumos inusuales. Esto facilita una intervención más temprana y puede reducir las pérdidas de agua y los costes de reparación.
+
+### 2.2.3. Optimización del tratamiento y la depuración
+
+En las plantas de tratamiento y las estaciones depuradoras, la inteligencia artificial puede ayudar a controlar y ajustar distintos procesos. Mediante el análisis de los datos de funcionamiento, permite realizar recomendaciones sobre el uso de energía, los equipos y los productos químicos necesarios. Su aplicación puede contribuir a reducir costes y aprovechar mejor los recursos.
+
+En conjunto, estas herramientas permiten mejorar el control de las instalaciones y anticiparse a determinados problemas. Su principal aportación es facilitar una gestión del agua más eficiente, en la que las decisiones puedan tomarse con mayor información y previsión.
+
+## 2.3. Casos prácticos de aplicación de la inteligencia artificial en el sector del agua
+
+Para ver cómo se utiliza la inteligencia artificial en la práctica, hemos seleccionado dos proyectos desarrollados por Aqualia junto con otras empresas tecnológicas. Los dos ejemplos muestran aplicaciones diferentes: el primero se centra en mejorar la distribución del agua y detectar posibles fugas, mientras que el segundo busca hacer más eficiente el tratamiento de las aguas residuales.
+
+### 2.3.1. Aqualia y SDG Group: predicción del caudal y detección de fugas
+
+A finales de 2021, Aqualia que es una empresa especializada en la gestión del ciclo integral del agua, mientras que SDG Group es una consultora especializada en datos, analítica avanzada e inteligencia artificial. pusieron en marcha un proyecto para aplicar inteligencia artificial a la gestión de las redes de distribución de agua. La iniciativa comenzó con pruebas en los municipios de Talavera de la Reina y Dénia y, posteriormente, se incorporó a la plataforma AqualiaLive.
+
+El proyecto utiliza modelos de Machine Learning para analizar información relacionada con el funcionamiento de la red. Por un lado, permite predecir el caudal teniendo en cuenta factores como la meteorología, la estacionalidad y los hábitos de consumo. Por otro, ayuda a detectar comportamientos anómalos que podrían indicar la existencia de fugas, roturas o consumos poco habituales.
+
+La principal ventaja de esta aplicación es que permite identificar posibles problemas antes de que se agraven. De esta forma, los equipos responsables pueden actuar con mayor rapidez, reducir las pérdidas de agua y evitar algunas reparaciones más costosas.
+
+Según los resultados comunicados por Aqualia y SDG Group, el proyecto permitió mejorar el rendimiento hidráulico entre un 5 % y un 8 % en los municipios donde se realizaron las pruebas. Aunque estos datos proceden de las propias empresas, el caso sirve para mostrar cómo la inteligencia artificial puede contribuir a mejorar el control y la gestión de las redes de agua.
+
+### 2.3.2. Aqualia e IBM: optimización del tratamiento de aguas residuales
+
+Otro ejemplo se encuentra en la estación depuradora de aguas residuales de Lleida, donde Aqualia e IBM que es una empresa tecnológica internacional que desarrolla soluciones de informática, inteligencia artificial y análisis de datos. Desarrollaron una solución basada en inteligencia artificial para mejorar el funcionamiento de la planta.
+
+En este caso, la tecnología analiza los datos recogidos por los sensores de las instalaciones y utiliza modelos de Machine Learning para recomendar ajustes en el proceso de depuración. El sistema genera recomendaciones aproximadamente cada dos horas, que sirven de apoyo a los trabajadores a la hora de tomar decisiones sobre el funcionamiento de la planta.
+
+El objetivo es conseguir que el tratamiento del agua sea más eficiente, utilizando mejor la energía y ajustando la cantidad de productos químicos necesarios. Según los resultados publicados por las empresas, la aplicación permitió reducir el consumo eléctrico un 13,5 %, la producción de residuos un 17 % y el uso de productos químicos para eliminar el fósforo un 14 %.
+
+Este ejemplo muestra que la inteligencia artificial no solo puede ayudar a detectar problemas en las redes de distribución, sino que también puede mejorar los procesos que tienen lugar en las plantas de tratamiento. En este caso, su utilidad se refleja especialmente en el ahorro de recursos y en la reducción de los costes de funcionamiento.
+
+## 2.4. Comparación de la adopción de IA con otras actividades empresariales
+
+Una vez analizada la evolución del uso de inteligencia artificial en las empresas de agua, saneamiento y residuos, queremos comprobar si su nivel de adopción es similar al de otras actividades económicas en España.
+
+Para ello, comparamos el porcentaje de empresas que utiliza al menos una tecnología de inteligencia artificial en dos grupos: por un lado, las empresas de la sección E de la clasificación NACE, que comprende las actividades de agua, saneamiento y residuos
+
+El segundo recoge un conjunto más amplio de actividades empresariales, entre las que se encuentran la industria manufacturera, la construcción, el comercio, el transporte, la hostelería, las telecomunicaciones y los servicios profesionales y administrativos.
+
+Esta segunda categoría, identificada por Eurostat como C10-S951_X_K, excluye la agricultura, la silvicultura, la pesca, la minería y las actividades financieras. De esta manera, podemos comparar qué porcentaje de empresas utiliza al menos una tecnología de inteligencia artificial en las actividades relacionadas con el agua frente a un grupo empresarial mucho más amplio, utilizando los datos de 2024 y 2025.
+
+```{r}
+#| label: fig-adopcion-ia
+#| fig-cap: "Adopción de inteligencia artificial en España. Fuente: Eurostat, conjunto de datos isoc_eb_ain2."
+#| fig-width: 9
+#| fig-height: 5
+#| fig-align: center
+
+ggplot(datos_comparacion,
+       aes(x = factor(TIME_PERIOD),
+           y = OBS_VALUE,
+           fill = actividad)) +
+  geom_col(position = "dodge", width = 0.7) +
+  labs(
+    title = "Adopción de inteligencia artificial en España",
+    subtitle = "Comparación entre la sección E y el conjunto empresarial",
+    x = "Año",
+    y = "Empresas que utilizan IA (%)",
+    fill = "Actividad"
+  ) +
+  theme_minimal()
+```
+
+En 2024, el 9 % de las empresas de la sección E utilizaba al menos una tecnología de inteligencia artificial, frente al 11,31 % del grupo de comparación. En 2025, los porcentajes aumentaron hasta el 17,82 % y el 20,27 %, respectivamente.
+
+Aunque la adopción creció en ambos grupos, la diferencia pasó de 2,31 a 2,45 puntos porcentuales. Esto muestra que, a pesar del aumento registrado, las actividades de agua, saneamiento y residuos siguen presentando un nivel de adopción algo inferior al del grupo empresarial utilizado como referencia.
+
+La comparación muestra que las empresas de agua, saneamiento y residuos todavía están algo por detrás de otros sectores en la incorporación de inteligencia artificial. Aunque en 2025 se observa un crecimiento importante, la diferencia con el grupo de referencia incluso aumenta ligeramente. Esto nos lleva a pensar que, aunque el sector está avanzando, todavía no está aprovechando estas tecnologías al mismo ritmo que otras actividades económicas.
+
+
+
+# **3. ¿Existe una relación entre la inversión en IA y el crecimiento de la inversión en agua?**
+
+## 3.1. Datos y metodología
+
+```{r}
+#| label: cargar-librerias
+#| message: false
+#| warning: false
+
+library(tidyverse)
+library(readxl)
+library(janitor)
+library(rio)
+
+# Importamos los datos necesarios de INE y Eurostat
+
+wastewater_management <- rio::import("./datos/Wastewater_management.xlsx") 
+aguas_residuales <- rio::import("./datos/Recog_trat_aguas_residuales.xlsx")  
+agua_suministrada <- rio::import("./datos/Agua_suministrada_a_la_red.xlsx") 
+inversion_aprox_IA <- rio::import("./datos/Inversion_IA_proxy.xlsx")  
+
+```
+
+Para estudiar esta relación se han utilizado datos procedentes de Eurostat y del Instituto Nacional de Estadística (INE).
+
+Dado que la inversión específica en inteligencia artificial no se encuentra disponible de forma homogénea para todo el periodo analizado, se utilizan dos indicadores como aproximación al desarrollo de esta tecnología. El primero es la inversión en *investigación y desarrollo (I+D)*, que refleja el esfuerzo destinado a la innovación y a la creación de nuevas soluciones tecnológicas. El segundo es *la inversión en equipos de tecnologías de la información y la comunicación (TIC)*, que representa la infraestructura tecnológica necesaria para el desarrollo y funcionamiento de estas actividades.
+
+La I+D constituye el indicador principal para aproximarse al desarrollo tecnológico, mientras que los equipos TIC permiten complementar el análisis desde la perspectiva de las infraestructuras digitales.
+
+Por su parte, la inversión en *el sector del agua* se estudia mediante los datos de inversión pública en gestión de aguas residuales de Eurostat. Esta variable permite observar la evolución de los recursos económicos destinados a este ámbito.
+
+Para comparar la evolución de las tres variables se ha utilizado el periodo 2015-2023, que es el intervalo común disponible. Las series se han transformado a índices con base 2015 = 100 para facilitar su comparación gráfica.
+
+Finalmente, se ha calculado el coeficiente de correlación de Pearson para identificar el sentido y la intensidad de la relación entre los indicadores tecnológicos y la inversión pública en agua.
+
+Como complemento, se incorporan datos del INE sobre el suministro, saneamiento, depuración y reutilización del agua en España, tanto a escala nacional como por comunidades autónomas. Estos indicadores permiten contextualizar la evolución del sector y conocer sus principales características.
+
+```{r}
+##2.1) Inversión en el sector del agua
+wastewater_management <- na.omit(wastewater_management)
+
+# Creamos una tabla limpia de inversión en agua
+
+wastewater_limpia <- data.frame(
+  año = 2015:2023,
+  inversion_agua = as.numeric(
+    unlist(wastewater_management[2, 2:10])
+  ))
+
+##2.2) Inversión en desarrollo tecnológico
+
+# Creamos una tabla limpia de inversión tecnológica
+
+inversion_limpia <- data.frame(
+  año = 2015:2025,
+  equipos_TIC = as.numeric(
+    unlist(inversion_aprox_IA[12, 2:12])),
+  investigacion_desarrollo = as.numeric(
+    unlist(inversion_aprox_IA[29, 2:12])
+  ))
+
+##2.3) Unimos las dos tablas
+
+# Unimos las tablas utilizando el año como referencia
+
+datos_combinados_IA_AGUA <- inversion_limpia %>% 
+  inner_join(wastewater_limpia, by = "año")
+
+```
+
+## 3.2. Evolución de la inversión tecnológica y la inversión en agua
+
+```{r}
+
+## 3.1) Gráfico de evolución comparada
+
+# Creamos índices con base 2015 = 100
+
+comparacion <- datos_combinados_IA_AGUA %>%
+  mutate(
+    ID = investigacion_desarrollo /
+      investigacion_desarrollo[1] * 100,
+    TIC = equipos_TIC / equipos_TIC[1] * 100,
+    Agua = inversion_agua /
+      inversion_agua[1] * 100
+  )
+
+# Pasamos los indicadores a formato long
+
+comparacion_long <- comparacion %>%
+  select(año, ID, TIC, Agua) %>%
+  pivot_longer(
+    cols = c(ID, TIC, Agua),
+    names_to = "indicador",
+    values_to = "indice"
+  )
+
+```
+
+```{r}
+#| label: fig-inversiones
+#| fig-cap: "Evolución de la inversión tecnológica y en agua (2015 = 100). Fuente: elaboración propia a partir de datos de Eurostat. e INE"
+#| fig-width: 9
+#| fig-height: 5
+#| fig-align: center
+
+ggplot(comparacion_long,
+       aes(x = año, y = indice,
+           color = indicador, group = indicador)) +
+  geom_line(linewidth = 1) +
+  geom_point() +
+  labs(
+    title = "Evolución de la inversión tecnológica y en agua",
+    x = "Año",
+    y = "Índice (2015 = 100)",
+    color = "Indicador"
+  ) +
+  theme_minimal()
+
+```
+
+La comparación de las tres series permite observar cómo han evolucionado la inversión en investigación y desarrollo, los equipos TIC y la inversión pública en gestión de aguas residuales durante el periodo 2015-2023.
+
+En primer lugar, destaca el crecimiento continuado de la inversión en I+D, que presenta una trayectoria claramente ascendente y alcanza su nivel más elevado en 2023. Esta evolución refleja el aumento del esfuerzo innovador en España y constituye una aproximación al desarrollo de nuevas tecnologías, entre ellas la inteligencia artificial.
+
+Por otro lado, la inversión en equipos TIC presenta una trayectoria diferente. Después de mantenerse en niveles relativamente estables hasta 2020, experimenta una caída pronunciada en 2021 y permanece en valores inferiores durante los años posteriores.
+
+La inversión pública en gestión de aguas residuales muestra una evolución inicialmente descendente, seguida de una recuperación progresiva que se intensifica a partir de 2021. En 2023 alcanza su valor más elevado de todo el periodo analizado.
+
+La evolución de la I+D y de la inversión en agua resulta especialmente significativa, ya que ambas series presentan una tendencia creciente durante buena parte del periodo. Esta coincidencia se refleja también en los resultados de la correlación.
+
+El coeficiente de correlación entre la inversión en I+D y la inversión pública en agua es de *0,811*, lo que indica una asociación positiva y relativamente fuerte. En términos generales, los años en los que aumenta el índice de I+D también tienden a coincidir con mayores niveles de inversión pública en gestión de aguas residuales.
+
+En cambio, la correlación entre los equipos TIC y la inversión en agua es de *-0,768*. Este resultado refleja una relación negativa durante el periodo estudiado, principalmente porque ambas series presentan trayectorias diferentes.
+
+```{r}
+#| results: hide
+##3.2) Correlación entre las inversiones
+
+# Correlación entre I+D e inversión en agua
+
+cor(datos_combinados_IA_AGUA$investigacion_desarrollo,
+  datos_combinados_IA_AGUA$inversion_agua)
+
+# Correlación entre TIC e inversión en agua
+
+cor(datos_combinados_IA_AGUA$equipos_TIC,
+  datos_combinados_IA_AGUA$inversion_agua)
+```
+
+En conjunto, la I+D ofrece el resultado más favorable para la hipótesis planteada. Al utilizarse como aproximación al desarrollo de la inteligencia artificial, su evolución permite identificar una posible relación positiva entre el avance tecnológico y la inversión pública en el sector del agua.
+
+## 3.3. Evolución del sector del agua en las Comunidades Autónomas de España
+
+Una vez analizada la relación entre las inversiones, resulta interesante estudiar cómo ha evolucionado el propio sector del agua en España, en concreto, a nivel territorial. Para ello, se utilizan diferentes indicadores del INE relacionados con el suministro, el tratamiento y la reutilización del agua.
+
+Estos datos permiten ampliar el contexto del análisis y observar cómo han cambiado las necesidades y actividades relacionadas con la gestión de los recursos hídricos.
+
+```{r}
+#| results: hide
+##4.0) Limpiamos la tabla
+
+# Identificamos las comunidades autónomas
+head(agua_suministrada, 21)
+
+agua_suministrada <- agua_suministrada %>%
+  mutate(
+    ccaa = if_else(is.na(`2024`), ...1, NA_character_)
+  ) %>%
+  fill(ccaa) %>%
+  filter(!is.na(`2024`))
+
+agua_suministrada <- agua_suministrada %>%
+  pivot_longer(
+    cols = `2024`:`2000`,
+    names_to = "año",
+    values_to = "valor"
+  )
+
+agua_suministrada <- agua_suministrada %>%
+  mutate(año = as.integer(año)) # para que el año se reconozca como un número y no texto
+```
+
+```{r}
+#| results: hide
+#| fig-show: hide
+
+# Para Total Nacional
+# Seleccionamos únicamente los datos de España
+
+agua_espana <- agua_suministrada %>%
+  filter(ccaa == "Total Nacional")
+
+#| label: fig-a.suministrada
+#| fig-cap: "Figura 2. Evolución del agua suministrada a la red pública en España (miles de m³). Fuente: elaboración propia a partir de datos del INE."
+#| fig-width: 9
+#| fig-height: 5
+#| fig-align: center
+
+ggplot(agua_suministrada %>%
+         filter(ccaa == "Total Nacional"),
+       aes(x = año, y = valor, group = 1)) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 2) +
+  labs(
+    title = "Evolución del agua suministrada en España",
+    x = "Año",
+    y = "Volumen de agua (miles de m³)"
+  ) +
+  theme_minimal()
+
+##4.3) Limpiamos la tabla
+
+head(aguas_residuales, 21)
+
+aguas_residuales <- aguas_residuales %>%
+  mutate(
+    ccaa = if_else(is.na(`2024`), ...1, NA_character_)
+  ) %>%
+  fill(ccaa) %>%
+  filter(!is.na(`2024`))
+
+aguas_residuales <- aguas_residuales %>%
+  pivot_longer(
+    cols = `2024`:`2000`,
+    names_to = "año",
+    values_to = "valor"
+  )
+
+aguas_residuales <- aguas_residuales %>%
+  mutate(año = as.integer(año)) # para que el año se reconozca como un número y no texto
+
+# Nos quedamos con aguas tratadas y reutilizadas
+# Seleccionamos los datos de España
+
+residuales_espana <- aguas_residuales %>%
+  filter(ccaa == "Total Nacional")
+
+aguas_residuales <- aguas_residuales %>%
+  rename(indicador = `...1`) # cambiamos el nombre de primera columna para facilitar su demuestra
+
+#| label: fig-a.residuales
+#| fig-cap: "Figura 4. Evolución del importe facturado, el volumen de aguas residuales tratadas y el agua reutilizada en España. Fuente: elaboración propia a partir de datos del INE."
+#| fig-width: 9
+#| fig-height: 5
+#| fig-align: center
+
+aguas_espana <- aguas_residuales %>%
+  filter(ccaa == "Total Nacional")
+
+ggplot(aguas_espana,
+       aes(x = año, y = valor, color = indicador, group = indicador)) +
+  geom_line(linewidth = 1) +
+  geom_point() +
+  facet_wrap(~indicador, scales = "free_y") +
+  labs(
+    title = "Evolución de las aguas residuales en España",
+    x = "Año",
+    y = "Valor",
+    color = "Indicador"
+  ) +
+  theme_minimal()
+
+```
+
+
+### 3.3.1. Agua suministrada por Comunidades Autónomas
+
+```{r}
+#| label: fig-a.suministrada.ccaa
+#| fig-cap: "Evolución del agua suministrada por comunidades autónomas (miles de m³). Fuente: elaboración propia a partir de datos del INE."
+#| fig-width: 9
+#| fig-height: 5
+#| fig-align: center
+
+##4.1) Para las Comunidades Autónomas
+
+ggplot(agua_suministrada %>%
+    filter(ccaa != "Total Nacional"),
+  aes(x = año, y = valor, color = ccaa, group = ccaa)
+) +
+  geom_line(linewidth = 0.8) +
+  geom_point() +
+  labs(
+    title = "Evolución del agua suministrada por comunidades autónomas",
+    x = "Año",
+    y = "Volumen de agua (miles de m³)",
+    color = "Comunidad autónoma"
+  ) +
+  theme_minimal()
+
+
+```
+
+El análisis territorial permite apreciar que el volumen de agua suministrada presenta diferencias considerables entre las comunidades autónomas españolas.
+
+Andalucía se destaca por registrar uno de los mayores volúmenes de suministro durante prácticamente todo el periodo. También presentan cifras elevadas Cataluña, la Comunitat Valenciana y la Comunidad de Madrid.
+
+Estas diferencias están relacionadas, entre otros factores, con el tamaño de la población, la concentración de la actividad económica y las características territoriales de cada comunidad.
+
+La comparación muestra que las necesidades de suministro de agua no son homogéneas en España y que existen importantes diferencias territoriales que deben tenerse en cuenta al estudiar la gestión de los recursos hídricos.
+
+### 3.3.2. Comparación territorial del saneamiento y la reutilización
+
+```{r}
+#| label: fig-a.residuales.ccaa
+#| fig-cap: "Evolución del saneamiento y la reutilización por comunidades autónomas. Fuente: elaboración propia a partir de datos del INE."
+#| fig-width: 9
+#| fig-height: 5
+#| fig-align: center
+# Para las Comunidades Autónomas
+# Comparamos los indicadores por comunidad en 2024
+
+aguas_ccaa <- aguas_residuales %>%
+  filter(ccaa != "Total Nacional")
+
+ggplot(aguas_ccaa,
+       aes(x = año, y = valor, color = ccaa, group = ccaa)) +
+  geom_line(linewidth = 0.8) +
+  facet_wrap(~indicador, scales = "free_y") +
+  labs(
+    title = "Evolución de las aguas residuales por comunidades autónomas",
+    x = "Año",
+    y = "Valor",
+    color = "Comunidad autónoma"
+  ) +
+  theme_minimal()
+
+```
+
+Al comparar los indicadores de saneamiento entre comunidades autónomas, se observan diferencias territoriales tanto en el volumen de aguas residuales tratadas como en el agua reutilizada y la facturación de los servicios.
+
+Los territorios con mayores volúmenes de actividad presentan, en general, cifras más elevadas de tratamiento y facturación. Sin embargo, la reutilización muestra una distribución más heterogénea, con diferencias destacadas entre comunidades y variaciones importantes a lo largo del tiempo.
+
+Esta diversidad territorial refleja que la gestión de las aguas residuales depende de las características y necesidades de cada comunidad autónoma.
+
+Además, la evolución de la reutilización resulta especialmente interesante, ya que permite observar cómo el aprovechamiento de los recursos hídricos tratados ha ido adquiriendo mayor presencia dentro de la gestión del agua en España.
+
+## 3.4. Limitaciones del análisis
+
+Para interpretar adecuadamente los resultados es necesario considerar algunas características de los datos utilizados.
+
+En primer lugar, la inversión en I+D y en equipos TIC constituye una aproximación al desarrollo de la inteligencia artificial, pero no representa exclusivamente inversiones destinadas a esta tecnología.
+
+Asimismo, la inversión en agua analizada corresponde a la inversión pública en gestión de aguas residuales, por lo que no recoge todas las inversiones realizadas en el conjunto del sector hídrico sino que nos da una idea general sobre el posible uso del agua como un recurso en necesidad futuro.
+
+Por último, la evolución de los equipos TIC presenta otra contrarpartida del desarrollo positivo absoluto del uso de la IA en la modernidad, por lo que resulta conveniente revisar las características de esta serie y sus posibles cambios metodológicos que pueden influir sobre la tendencia del desarrollo de las necesidades.
+
+## Conclusión
+
+A partir del análisis realizado a lo largo de este trabajo, podemos concluir que el sector del agua se enfrenta a importantes retos económicos, tecnológicos y medioambientales, en los que la inversión, la innovación y la digitalización desempeñan un papel fundamental.
+
+En primer lugar, hemos observado que la inversión en el sector del agua presenta importantes fluctuaciones a lo largo del tiempo y una distribución desigual entre países. En España, aunque se aprecia una recuperación de la inversión en los últimos años, todavía existe margen de mejora. Todo esto nos sugiere la necesidad de fomentar una inversión más estable a largo plazo que permita modernizar las infraestructuras y garantizar una gestión sostenible de los recursos hídricos.
+
+En segundo lugar, hemos comprobado que la inteligencia artificial está ganando presencia en el sector del agua. Su aplicación permite detectar fugas, reducir costes, anticipar cambios en el consumo y mejorar el funcionamiento de las plantas depuradoras. Sin embargo, a pesar de sus numerosas ventajas, su implantación todavía es limitada y requiere inversión, datos fiables y personal cualificado.
+
+Por último, el análisis de la relación entre el desarrollo tecnológico y la inversión pública en gestión de aguas residuales en España muestra una correlación positiva relativamente fuerte entre la inversión en I+D y la inversión pública en este ámbito. Aunque este resultado no permite establecer una relación de causalidad ni medir directamente el desarrollo de la inteligencia artificial, sí apunta a una posible relación o mejor dicho conexión entre el avance tecnológico y la inversión dirigida al sector del agua.
+
+En nuestra opinión, el futuro del sector dependerá de la capacidad de combinar la inversión económica, la innovación tecnológica y la sostenibilidad medioambiental. No se trata únicamente de invertir más o de incorporar nuevas tecnologías, sino de conseguir que estos recursos se utilicen de manera eficiente y tengan un impacto real.
+
+En definitiva, consideramos que el Big Data y la inteligencia artificial pueden convertirse en puntos importantes a la hora de afrontar los retos del sector del agua, mejorar la toma de decisiones y contribuir a una gestión más eficiente, económica y sostenible de un recurso esencial y primario para la sociedad.
+
+
+## Declaración de uso de inteligencia artificial
+
+Durante la elaboración de este trabajo se ha utilizado inteligencias artificiales; principalmente ChatGPT como herramienta de apoyo para la generación inicial de ideas, la organización de la información y la planificación de la estructura del trabajo. También se ha empleado para revisar la redacción y orientar el desarrollo de los distintos apartados.
+
+No obstante, la selección y el análisis de los datos, la interpretación de los resultados y la elaboración de las conclusiones han sido realizados por los integrantes del grupo, tomando como referencia el temario de la asignatura y las fuentes de información consultadas.
+
+La herramienta se ha utilizado como apoyo al proceso de trabajo, sin sustituir el análisis crítico ni las decisiones académicas del grupo.
+
+

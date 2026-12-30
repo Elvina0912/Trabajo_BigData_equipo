@@ -1,0 +1,28 @@
+---
+title: Nuria Blasco, Aixa Juarez y Elvina Danylenko  #- CAMBIALO !!! vuestros nombres (individual: el tuyo)
+image: imagenes/fotito.webp          #- CAMBIALO !!! poned una foto vuestra
+about:
+  template: trestles              #- {jolla, trestles, solana, marquee, broadside}
+  image-shape: rectangle          #- {rectangle, rounded, round}
+  image-width: 16em
+  links:
+    - icon: envelope
+      text: e-mail
+      href: "mailto:eldany@alumni.uv.es"            #- CAMBIALO !!!
+    - icon: github
+      text: Github
+      href: "https://github.com/Elvina0912"            #- CAMBIALO !!!
+toc: false
+code-tools: false
+---
+
+Hola, somos Nuria Blasco, Aixa Juarez y Elvina Danylenko.
+
+Esta web sirve para presentar nuestro trabajo en equipo para la asignatura "Programación y manejo de datos en la era del Big Data", optativa de GECO en la Facultad de Economía de la Universitat de València.
+
+La web de la asignatura está [aquí](https://perezp44.github.io/intro-ds-26-27-web/) y los trabajos de nuestros compañeros de curso pueden verse [aquí](https://perezp44.github.io/intro-ds-26-27-web/05-trabajos-estudiantes.html).
+
+Nuestro trabajo lleva por título: "La evolucion de la inversion del agua y su relacion con la IA". El objetivo es analizar la evolución de la inversión en el sector del agua y su relación con el desarrollo de la inteligencia artificial, evaluando su impacto, oportunidades y perspectivas de futuro.
+
+El trabajo puede verse [aquí](trabajo.qmd), y las slides [aquí](slides.qmd){target="_blank"}.
+
